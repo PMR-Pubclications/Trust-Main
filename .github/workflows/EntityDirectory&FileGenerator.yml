@@ -1,0 +1,26 @@
+name: Provision Entity Vault
+on:
+  repository_dispatch:
+    types: [onboard_entity]
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Entity Structure
+        run: |
+          ENTITY_ID=$(jq -r '.entity_id' entities/latest.json)
+          mkdir -p entities/$ENTITY_ID/biometrics
+          mkdir -p entities/$ENTITY_ID/payroll
+          
+          # Copy template files into the new entity directory
+          cp templates/biometric_base.json entities/$ENTITY_ID/biometrics/security.json
+          cp templates/payroll_base.json entities/$ENTITY_ID/payroll/ledger.json
+          
+          git config --global user.name "AnnonOS Automator"
+          git config --global user.email "automator@annon.os"
+          git add entities/$ENTITY_ID
+          git commit -m "Auto-provision vault and schemas for entity: $ENTITY_ID"
+          git push
