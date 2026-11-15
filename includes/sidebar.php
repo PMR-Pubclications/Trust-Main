@@ -225,3 +225,98 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         tick();
     })();
 </script>
+<?php
+/**
+ * Multi-Repository Ecosystem Scanner for Trust-Main
+ * Dynamically scans all connected repositories for pages and enforces zero-trust filtering.
+ */
+
+class EcosystemScannerManager {
+    private array $repositoryRegistry;
+    private array $authorizedModules;
+
+    public function __construct(array $repositoryRegistry, array $authorizedModules) {
+        $this->repositoryRegistry = $repositoryRegistry;
+        $this->authorizedModules = $authorizedModules;
+    }
+
+    /**
+     * Scans each repository directory on the filesystem and builds the authorized menu tree.
+     */
+    public function renderDynamicEcosystemMenu(): void {
+        echo '<nav class="centralized-sidebar-nav" aria-label="Ecosystem Navigation">';
+        echo '<ul class="nav-list">';
+
+        foreach ($this->repositoryRegistry as $repoKey => $repoConfig) {
+            $filesystemPath = rtrim($repoConfig['fs_path'], '/');
+            $baseUrl = rtrim($repoConfig['base_url'], '/');
+
+            // Verify the repository directory exists on the server
+            if (!is_dir($filesystemPath)) {
+                continue;
+            }
+
+            $files = scandir($filesystemPath);
+            foreach ($files as $file) {
+                if ($file === '.' || $file === '..') {
+                    continue;
+                }
+
+                // Process PHP files representing active modules or pages
+                if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
+                    $moduleId = pathinfo($file, PATHINFO_FILENAME);
+                    
+                    // Zero-Trust Check: Omit entirely if module ID is not in the authorized manifest
+                    if (!in_array($moduleId, $this->authorizedModules, true)) {
+                        continue; 
+                    }
+
+                    // Build absolute URL pointing to the specific repository endpoint
+                    $absoluteUrl = $baseUrl . '/' . $file;
+                    $label = ucwords(str_replace(['_', '-'], ' ', $moduleId));
+
+                    echo '<li class="nav-item repo-' . htmlspecialchars($repoKey, ENT_QUOTES, 'UTF-8') . '">';
+                    echo '<a href="' . htmlspecialchars($absoluteUrl, ENT_QUOTES, 'UTF-8') . '" class="nav-link" target="_top">';
+                    echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+                    echo '</a>';
+                    echo '</li>';
+                }
+            }
+        }
+
+        echo '</ul>';
+        echo '</nav>';
+    }
+}
+
+// --- Execution Context within Trust-Main Sidebar ---
+// $sessionManifest retrieved via the Trust-Shell cryptographic handshake
+$activeAuthorizedModules = $sessionManifest['authorized_modules'] ?? [];
+
+// Master mapping of all five repositories linking their server filesystem paths to absolute URLs
+$ecosystemRepositories = [
+    'trust_main' => [
+        'fs_path' => '/var/www/trust-main/pages',
+        'base_url' => 'https://trustmain.local/pages'
+    ],
+    'municipal_resources' => [
+        'fs_path' => '/var/www/municipal-resources/static/php',
+        'base_url' => 'https://municipal.local/static/php'
+    ],
+    'audio_video_engine' => [
+        'fs_path' => '/var/www/audio-video-engine',
+        'base_url' => 'https://av-engine.local'
+    ],
+    'annon_os' => [
+        'fs_path' => '/var/www/annon-os/telemetry',
+        'base_url' => 'https://annonos.local/telemetry'
+    ],
+    'trust_shell' => [
+        'fs_path' => '/var/www/trust-shell/admin',
+        'base_url' => 'https://shell.local/admin'
+    ]
+];
+
+$scanner = new EcosystemScannerManager($ecosystemRepositories, $activeAuthorizedModules);
+$scanner->renderDynamicEcosystemMenu();
+?>
