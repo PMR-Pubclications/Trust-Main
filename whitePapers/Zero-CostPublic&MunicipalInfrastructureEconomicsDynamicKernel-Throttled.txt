@@ -1,0 +1,16 @@
+Zero-Cost Public & Municipal Infrastructure Economics: Dynamic Kernel-Throttled Proof-of-Work Compute
+Version: 1.0.0
+Module: tfml-compute-governor
+Model: $0 Licensing / $0 Advertising / Dynamic Idle-Cycle BTC Micro-Mining
+1. The Municipal & Contractor Software Bottleneck
+Public safety agencies, regional hospital networks, and private-sector municipal contractors operate under severe budgetary constraints:
+Public Safety & Rural Agencies: Per-seat SaaS licensing fees ($1,200–$4,500/user/year) force departments to ration tactical software to command staff while leaving patrol officers, firefighters, and paramedics without digital forensic tools.
+Small-to-Mid-Sized Municipal Contractors: Commercial arborists, utility subcontractors, and civil construction firms bidding on city Requests for Proposals (RFPs) face steep software overhead that favors large conglomerates over local operators.
+The Ad-Supported Privacy Trap: "Free" commercial mobile tools monetize users through behavioral tracking, location harvesting, and ad-SDK injection—an unacceptable national security and HIPAA/CJIS violation in tactical and infrastructure environments.
+2. The Zero-Obligation Economic Model
+TFML eliminates capital expenditure, recurring seat licenses, and external data monetization entirely:
+1. $0 Upfront & $0 Recurring Fees: Unlimited deployment across municipal, healthcare, and contractor fleet hardware.
+2. Zero Advertisements & Zero Telemetry Resale: No third-party ad networks, tracking pixels, or data brokers exist anywhere in the codebase.
+3. Self-Sustaining Compute Endowment: When deployed devices are docked, charging, or sitting idle between active dispatches, an integrated background daemon contributes residual compute cycles to Bitcoin Proof-of-Work (PoW) mining pools. Proceeds fund open-source maintenance, independent cryptographic audits, and relay infrastructure.
+3. Real-Time Kernel Resource Throttling (tfml-compute-governor)
+To guarantee that background compute never degrades tactical readiness, sensor frame rates, or battery longevity, the mining daemon is governed by a deterministic kernel-level resource scheduler.
