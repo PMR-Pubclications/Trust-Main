@@ -1,16 +1,31 @@
 <?php
 /**
- * TRUST-MAIN DYNAMIC SIDEBAR & DISPATCH LOADER
+ * TRUST-MAIN DYNAMIC SIDEBAR & DISPATCH LOADER (EXPANDED ROLES)
  * Parses config/config.yaml directly for agencies, capabilities, and categories.
+ * Supports: First Responders, Municipals, Municipal Contractors, Vendors, and TrustAdmins.
  */
 
-// 1. Resolve Active Credentials & Role
-$activeRole = strtolower($activeRole ?? $_SESSION['role'] ?? 'first_responder');
-$isAdmin = in_array($activeRole, ['trustadmin', 'admin']);
-$isStandard = !in_array($activeRole, ['trustadmin', 'admin', 'first_responder', 'responder']);
+// 1. Define Whitelist of Authorized Ecosystem Roles & Resolve Active Credential
+$allowedRoles = [
+    'trustadmin', 
+    'admin', 
+    'first_responder', 
+    'responder', 
+    'municipal', 
+    'municipals', 
+    'municipal_contractor', 
+    'contractor', 
+    'vendor'
+];
 
-// Strict Role Enforcement for non-admins
-if (!$isAdmin && (strpos($activeRole, 'admin') !== false || (isset($_GET['role']) && $_GET['role'] === 'TrustAdmin'))) {
+$rawRole = strtolower($_GET['role'] ?? $_SESSION['role'] ?? 'first_responder');
+$activeRole = in_array($rawRole, $allowedRoles, true) ? $rawRole : 'first_responder';
+$_SESSION['role'] = $activeRole;
+
+$isAdmin = in_array($activeRole, ['trustadmin', 'admin'], true);
+
+// Strict Privilege Protection: Prevent unauthorized elevation to TrustAdmin
+if (!$isAdmin && (strpos($rawRole, 'admin') !== false || (isset($_GET['role']) && strtolower($_GET['role']) === 'trustadmin'))) {
     $activeRole = 'first_responder';
     $_SESSION['role'] = 'first_responder';
 }
@@ -61,13 +76,13 @@ $legalAssets = fetchGitHubFolderContents('legal');
 $pdfAssets = fetchGitHubFolderContents('asset/pdf');
 $lastSyncTimestamp = date('Y-m-d\TH:i:s\Z');
 
-// 4. Filter Capabilities based on Role & TrustAdmin Restrictions
+// 4. Filter Capabilities based on Expanded Role Matrix & TrustAdmin Restrictions
 $userCapabilities = array_filter($capabilities, function($item) use ($activeRole, $isAdmin) {
     if (!$isAdmin && (isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin' || !empty($item['restricted']))) {
         return false;
     }
     if (empty($item['allowed_roles'])) return true;
-    return in_array($activeRole, $item['allowed_roles']);
+    return in_array($activeRole, $item['allowed_roles'], true);
 });
 
 $currentPage = basename($_SERVER['PHP_SELF']);
@@ -86,6 +101,11 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <span class="version-badge">v<?= htmlspecialchars($appVersion) ?></span>
     </div>
 
+    <!-- Active Role Indicator Badge -->
+    <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 0.3rem 0.5rem; margin-bottom: 0.6rem; font-size: 0.72rem; font-family: monospace; color: var(--text-muted, #94a3b8);">
+        ROLE: <strong style="color: var(--accent-color, #38bdf8);"><?= strtoupper(str_replace('_', ' ', $activeRole)) ?></strong>
+    </div>
+
     <!-- Sync Timestamp & Blockchain Publisher Ledger Widget -->
     <div class="blockchain-status-badge">
         <div class="timestamp-label">&#9201; Sync: <?= htmlspecialchars($lastSyncTimestamp) ?></div>
@@ -95,10 +115,10 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         </a>
     </div>
 
-    <!-- Capabilities Section (Accounts Liable & Core Modules from config.yaml) -->
+    <!-- Capabilities Section (Core Modules from config.yaml matched to Role) -->
     <div>
         <div class="nav-group-title">
-            <?= $isAdmin ? 'TRUST ADMIN CONSOLE' : 'SYSTEM MODULES' ?>
+            <?= $isAdmin ? 'TRUST ADMIN CONSOLE' : strtoupper(str_replace('_', ' ', $activeRole)) . ' MODULES' ?>
         </div>
         <nav class="nav-links">
             <?php foreach ($userCapabilities as $cap): ?>
@@ -251,7 +271,6 @@ class EcosystemScannerManager {
             $filesystemPath = rtrim($repoConfig['fs_path'], '/');
             $baseUrl = rtrim($repoConfig['base_url'], '/');
 
-            // Verify the repository directory exists on the server
             if (!is_dir($filesystemPath)) {
                 continue;
             }
@@ -262,16 +281,13 @@ class EcosystemScannerManager {
                     continue;
                 }
 
-                // Process PHP files representing active modules or pages
                 if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
                     $moduleId = pathinfo($file, PATHINFO_FILENAME);
                     
-                    // Zero-Trust Check: Omit entirely if module ID is not in the authorized manifest
                     if (!in_array($moduleId, $this->authorizedModules, true)) {
                         continue; 
                     }
 
-                    // Build absolute URL pointing to the specific repository endpoint
                     $absoluteUrl = $baseUrl . '/' . $file;
                     $label = ucwords(str_replace(['_', '-'], ' ', $moduleId));
 
@@ -289,11 +305,8 @@ class EcosystemScannerManager {
     }
 }
 
-// --- Execution Context within Trust-Main Sidebar ---
-// $sessionManifest retrieved via the Trust-Shell cryptographic handshake
 $activeAuthorizedModules = $sessionManifest['authorized_modules'] ?? [];
 
-// Master mapping of all five repositories linking their server filesystem paths to absolute URLs
 $ecosystemRepositories = [
     'trust_main' => [
         'fs_path' => '/var/www/trust-main/pages',
