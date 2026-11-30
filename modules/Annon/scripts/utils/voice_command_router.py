@@ -126,7 +126,6 @@ RAW_ALIAS_MAP: dict[tuple[str, ...], str] = {
     ("train model", "train"): "training/train.py",
     ("evaluate model", "evaluate"): "training/evaluate.py",
     ("predict", "run prediction"): "deploy/predict.py",
-    ("api", "start api"): "deploy/api.py",
     ("clean data", "clean"): "preprocessing/clean_data.py",
     ("augment data", "augment"): "preprocessing/augment.py",
     ("agent loop", "run agent", "agent"): "agent_loop.py",

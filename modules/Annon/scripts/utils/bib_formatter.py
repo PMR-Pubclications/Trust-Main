@@ -39,6 +39,20 @@ def format_bibliography(sources: List[VerifiedCitation], style: str = "MLA", sub
                 f"ISBN {s.isbn}. [Subject: {s.subject_tag}]\n"
                 f"    Verified Paragraph: \"{s.paragraph_text}\""
             )
+        elif style_upper == "IEEE":
+            entry = (
+                f"[{len(lines) + 1}] {s.author_first[:1]}. {s.author_last}, \"{s.title},\" "
+                f"{s.publisher}, {s.publication_date}, p. {s.page_number}, para. {s.paragraph_number}. "
+                f"ISBN {s.isbn}. [Subject: {s.subject_tag}]\n"
+                f"    Verified Paragraph: \"{s.paragraph_text}\""
+            )
+        elif style_upper == "TURABIAN":
+            entry = (
+                f"{s.author_last}, {s.author_first}. {s.title}. "
+                f"{s.publisher}, {s.publication_date}. {s.page_number}, para. {s.paragraph_number}. "
+                f"ISBN {s.isbn}. [Subject: {s.subject_tag}]\n"
+                f"    Verified Paragraph: \"{s.paragraph_text}\""
+            )
         else:
             raise ValueError(f"Unsupported citation style: {style}")
 

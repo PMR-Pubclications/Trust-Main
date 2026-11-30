@@ -166,7 +166,7 @@ class ClinicalOverrideTracker:
 
     def finalize_report_package(self) -> Path:
         """Stops audio recording and generates the final JSON report package for hospital/ePCR transmission."""
-        pass
+        return compile_ePCR_report_package(self)
 
 
 def compile_ePCR_report_package(tracker: ClinicalOverrideTracker) -> Path:
