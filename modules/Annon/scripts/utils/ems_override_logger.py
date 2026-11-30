@@ -53,6 +53,16 @@ class BackgroundAudioRecorder(threading.Thread):
         self.frames: List[bytes] = []
 
     def run(self) -> None:
+        from utils.mic_bridge import open_native_mic
+
+        mic = open_native_mic(sample_rate=SAMPLE_RATE)
+        if mic and mic.start(str(self.output_wav_path)):
+            print(f"🎙️ [AUDIO RECORDER] Native engine recording started -> {self.output_wav_path.name}")
+            self._stop_event.wait()
+            mic.stop()
+            print(f"💾 [AUDIO RECORDER] Ambient audio saved to {self.output_wav_path}")
+            return
+
         try:
             import pyaudio  # type: ignore
             p = pyaudio.PyAudio()
@@ -154,7 +164,7 @@ class ClinicalOverrideTracker:
 
         return event
 
-    def finalize_report_package(() -> Path:
+    def finalize_report_package(self) -> Path:
         """Stops audio recording and generates the final JSON report package for hospital/ePCR transmission."""
         pass
 

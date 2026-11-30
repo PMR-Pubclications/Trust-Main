@@ -1,3 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, List
+
+if TYPE_CHECKING:
+    from models.verification_gate import VerifiedCitation
+
+
 def format_bibliography(sources: List[VerifiedCitation], style: str = "MLA", subject_filter: str = None) -> str:
     filtered = [
         s for s in sources
