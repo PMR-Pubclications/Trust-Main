@@ -33,3 +33,20 @@ def test_finalize_report_package(tmp_path, monkeypatch):
     tracker.register_medic_action("Nitroglycerin", "ADMINISTERED", "giving it")
     path = tracker.finalize_report_package()
     assert path.exists() and "NON_COMPLIANT_OVERRIDE" in path.read_text()
+
+
+def test_router_targets_resolve():
+    from utils import voice_command_router as r
+    if not (r.TRUST_MAIN_DIR / "asset").exists():
+        pytest.skip("requires the full Trust-Main checkout")
+    missing = [a[0] for a, p in r.RAW_ALIAS_MAP.items() if not (r.UTILS_DIR / p).resolve().exists()]
+    assert not missing
+
+
+def test_router_locale_command():
+    from utils import voice_command_router as r
+    if not (r.LOCALES_DIR / "en.json").exists():
+        pytest.skip("requires the full Trust-Main checkout")
+    router = r.VoiceCommandRouter()
+    router.lang.load_locale("en")
+    assert router.handle_voice_input("please lockdown unit")
