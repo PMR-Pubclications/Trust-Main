@@ -1,0 +1,65 @@
+{
+  "app_name": "Trust-Shell",
+  "version": "1.2.0",
+  "categories": [
+    {
+      "id": "forensics",
+      "title": "Forensic & Evidence Logging"
+    },
+    {
+      "id": "telemetry",
+      "title": "Telemetry & Dead Man Switch"
+    },
+    {
+      "id": "communications",
+      "title": "Secure Comms & Obfuscation"
+    }
+  ],
+  "modules": [
+    {
+      "title": "Automated Scene Capture & Chain of Custody",
+      "category_id": "forensics",
+      "roles": ["POLICE", "FIRE"],
+      "version": "1.2.0",
+      "badge": "CRITICAL",
+      "description": "Initiates high-priority forensic recording, biometric hashing, and immediate chain-of-custody timestamping for field scene documentation.",
+      "steps": [
+        "Verify lens clearance and active GPS/telemetry feed.",
+        "Execute scene capture with full cryptographic payload signing.",
+        "Confirm payload receipt and local vault sync before ending session."
+      ],
+      "command_example": "trust-cli record --mode=forensic --hash-sha256 --seal-custody",
+      "troubleshooting": "If cryptographic verification fails on initial handshake, clear local lockfile at /tmp/trust_lock and re-authenticate."
+    },
+    {
+      "title": "Telemetry Heartbeat & Dead Man's Switch",
+      "category_id": "telemetry",
+      "roles": ["ALL"],
+      "version": "1.1.4",
+      "badge": "SYSTEM",
+      "description": "Monitors operator ping telemetry. Automatically triggers encrypted emergency fallback procedures if heartbeat signal drops beyond threshold.",
+      "steps": [
+        "Configure ping intervals in local runtime settings (default: 300s).",
+        "Verify handshake sync through the transparent Trust-Shell barrier.",
+        "Set failover emergency alert routing and local key-wipe parameters."
+      ],
+      "command_example": "trust-daemon --heartbeat=30 --deadman-enable --ttl=120",
+      "troubleshooting": "Ensure socket port 8443 remains unblocked across local network routing."
+    },
+    {
+      "title": "API Obfuscation & Relay Switch",
+      "category_id": "communications",
+      "roles": ["POLICE", "DOT"],
+      "version": "1.0.8",
+      "badge": "UPDATE",
+      "description": "Reroutes field telemetry through multi-layer obfuscation relays to prevent signal intercept and traffic pattern analysis.",
+      "steps": [
+        "Select active relay proxy profile from menu.",
+        "Initialize multi-hop payload encryption.",
+        "Confirm zero-knowledge log status on server response."
+      ],
+      "command_example": "trust-relay --obfuscate --hops=3 --protocol=v3",
+      "troubleshooting": "Latency exceeding 250ms indicates hop saturation. Force node rotation using --rotate-nodes."
+    }
+  ]
+}
