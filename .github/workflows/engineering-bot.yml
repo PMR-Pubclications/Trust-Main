@@ -1,6 +1,8 @@
 name: Trust-Main Engineering Bot
 
 on:
+  schedule:
+    - cron: "0 */6 * * *"
   push:
   pull_request:
   workflow_dispatch:
@@ -9,6 +11,11 @@ on:
         description: "Engineering question or check for the assistant"
         required: false
         default: "Check current workflow status and highlight any integration conflicts."
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
 
 jobs:
   run-engineering-bot:
@@ -33,3 +40,47 @@ jobs:
         env:
           QUESTION: ${{ github.event.inputs.question }}
         run: python3 engineering_bot.py ask "$QUESTION"
+
+  audit-all-repositories:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    env:
+      GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Audit all repositories
+        id: audit
+        continue-on-error: true
+        run: python3 engineering_bot.py audit-all "${{ github.repository_owner }}" | tee report.txt
+
+      - name: Open or update alert issue
+        if: steps.audit.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create engineering-bot-alert --color B60205 --force || true
+          body="$(printf 'Engineering bot found problems.\n\nRun: %s/%s/actions/runs/%s\n\n```\n%s\n```' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(head -c 60000 report.txt)")"
+          num="$(gh issue list --label engineering-bot-alert --state open --json number --jq '.[0].number')"
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body "$body"
+          else
+            gh issue create --title "Engineering bot: problems detected across repositories" --label engineering-bot-alert --body "$body"
+          fi
+
+      - name: Close alert issue when clean
+        if: steps.audit.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label engineering-bot-alert --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "All repositories clean."
+          done
+
+      - name: Fail run so GitHub notifies you
+        if: steps.audit.outcome == 'failure'
+        run: exit 1

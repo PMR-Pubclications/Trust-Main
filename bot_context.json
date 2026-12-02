@@ -1,5 +1,6 @@
 {
   "repository": "Trust-Main",
+  "owner": "PMR-Pubclications",
   "architecture_rules": {
     "max_folder_depth": 10,
     "shell_folder": "sh",
