@@ -1,0 +1,53 @@
+{
+  "authorities": {
+    "us-federal/us-const-4a": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:11:58Z",
+      "sha256": "0a2f487efac6ebe28138a6b2205ea5c849c92cecc090a51a9107a8e3d36f18fd",
+      "last_ok": "2026-12-02T23:11:58Z"
+    },
+    "us-federal/us-const-5a": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:11:58Z",
+      "sha256": "9d4a82792d6cd5d37915b941b1ce50dc0ec3eb6e8d98f31488b43accdf0b084e",
+      "last_ok": "2026-12-02T23:11:58Z"
+    },
+    "us-federal/usc-18-242": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:11:58Z",
+      "sha256": "ea329fe9326c51919cebabd150ab1aef5804be6059c525cb15505f56e89a5317",
+      "last_ok": "2026-12-02T23:11:58Z"
+    },
+    "us-federal/usc-42-2000d": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:11:59Z",
+      "sha256": "37f830895464c70570ead9357e6256edeb08e1373e5c1832ad57460f171e67ad",
+      "last_ok": "2026-12-02T23:11:59Z"
+    },
+    "us-wa/wa-const-1-7": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:12:00Z",
+      "sha256": "eb2ac94936f271ab8ba2d7e37ce808d25ed46e795b079de4d6a58c60b2e249f0",
+      "last_ok": "2026-12-02T23:12:00Z"
+    },
+    "us-wa/rcw-2-43": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:12:00Z",
+      "sha256": "eece59c043633950f0bd3501f2311fb191105e7ef0a98b7290e5a0c829e8c60c",
+      "last_ok": "2026-12-02T23:12:00Z"
+    },
+    "us-wa/rcw-9-73-090": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:12:01Z",
+      "sha256": "d49a213b52ae439bc96f925f05e922c090a01d0468751f3097ec9adbdaba7906",
+      "last_ok": "2026-12-02T23:12:01Z"
+    },
+    "us-wa/rcw-10-109": {
+      "status": "BASELINED",
+      "last_changed": "2026-12-02T23:12:01Z",
+      "sha256": "2287ad116c35e1d44ea5e87b161ed2730aab81aaac5a7bb15ac9b19ba153b7cd",
+      "last_ok": "2026-12-02T23:12:01Z"
+    }
+  },
+  "updated_utc": "2026-12-02T23:12:01Z"
+}
