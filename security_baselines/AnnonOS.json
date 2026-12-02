@@ -1,0 +1,12 @@
+{
+  "commit": "0a35eda5eb83073f66a1465c8217646dd5aa8f51",
+  "files": {
+    ".github/dependabot.yml": "eada67e1b7f73d16a4c240ede6193c4852a2b0887e678a23dc7a3462810502e7",
+    ".github/workflows/build-iso.yml": "5a0d4889b606900c9dadee3e65c446c654214ad7fd0229ca6fb11f9443d83861",
+    ".github/workflows/onboard-entity.yml": "bafb1baa05546fb78f7bdb87ae345ee141d7b1a4456d46934fda463e38c4ab02",
+    ".github/workflows/sync_to_trust_shell.yml": "7cdb2c3890c288a0bbcd00ce767813fac5f2ba7461a76196c2b77ffbcf0030f0",
+    ".github/workflows/trigger-api.yml": "75b3888093d03c8424a48f48cd0b4847fe849ec01d77b5361dd91dd077c39014",
+    ".gitignore": "1b939f0d020f77133b6b5afa10fa0bc5fb55b62319d862c9b4db3a760933e1f7",
+    "SECURITY.md": "b6a4a5ed2e0498ed13dc91bafa7efca0e45c07bc37df2da1a76cca7a896b0ebd"
+  }
+}

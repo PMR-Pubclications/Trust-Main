@@ -1,0 +1,8 @@
+{
+  "commit": "348f511ff53a26b3c2df243cba5900976ab14e5a",
+  "files": {
+    ".github/dependabot.yml": "eada67e1b7f73d16a4c240ede6193c4852a2b0887e678a23dc7a3462810502e7",
+    ".gitignore": "9b413303d211396f7a572a5959051aef92a02ce98361c0683706c9e379822dcc",
+    "SECURITY.md": "b6a4a5ed2e0498ed13dc91bafa7efca0e45c07bc37df2da1a76cca7a896b0ebd"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "owner": "PMR-Pubclications",
+  "protected_paths": [
+    "SECURITY.md",
+    "security/*",
+    "descrambler.py",
+    ".github/dependabot.yml"
+  ],
+  "watched_paths": [
+    ".github/workflows/*",
+    ".gitignore",
+    "Dockerfile*"
+  ]
+}
