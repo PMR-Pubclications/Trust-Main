@@ -1,4 +1,4 @@
-"""Sentinel - cross-repository security bot.
+"""Annon-Setinel - cross-repository security bot.
 
 Commands:
   scan [owner]            audit every repo (hardening, secrets, misplaced/fragmented files, drift)
@@ -18,8 +18,8 @@ from typing import Any, Dict, List, Optional
 ROOT_DIR = Path(__file__).resolve().parent
 POLICY_FILE = ROOT_DIR / "security_policy.json"
 BASELINE_DIR = ROOT_DIR / "security_baselines"
-BOT_NAME = "Sentinel"
-BOT_EMAIL = "sentinel-bot@users.noreply.github.com"
+BOT_NAME = "Annon-Setinel"
+BOT_EMAIL = "annon-setinel@users.noreply.github.com"
 
 SECURITY_MD = """# Security Policy
 
