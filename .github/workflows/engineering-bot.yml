@@ -13,7 +13,7 @@ on:
         default: "Check current workflow status and highlight any integration conflicts."
 
 permissions:
-  contents: read
+  contents: write
   issues: write
   actions: read
 
@@ -51,6 +51,14 @@ jobs:
         env:
           QUESTION: ${{ github.event.inputs.question }}
         run: python3 engineering_bot.py ask "$QUESTION"
+
+      - name: Persist learned knowledge
+        if: always() && github.event_name == 'schedule'
+        run: |
+          git config user.name "bot-learning"
+          git config user.email "bot-learning@users.noreply.github.com"
+          git add -A bot_knowledge ':!bot_knowledge/local'
+          git diff --cached --quiet || { git commit -m "bots: update learned knowledge" && git pull --rebase -q && git push; }
 
   audit-all-repositories:
     runs-on: ubuntu-latest

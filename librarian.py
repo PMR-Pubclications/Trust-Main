@@ -498,8 +498,13 @@ def main() -> None:
     elif cmd == "maintain":
         sys.exit(report("MAINTENANCE", scan_maintenance("--fix" in rest)))
     elif cmd == "fix":
+        if bot_learning and not bot_learning.fix_allowed(BOT_NAME, "auto-fix"):
+            sys.exit(f"{BOT_NAME}: auto-fix keeps failing and is disabled until a human runs: python3 bot_learning.py reset-fix {BOT_NAME} auto-fix")
+        before = len(scan_languages(False)) + len(scan_maintenance(False))
         scan_languages(True)
         scan_maintenance(True)
+        if bot_learning:
+            bot_learning.record_fix(BOT_NAME, "auto-fix", len(scan_languages(False)) + len(scan_maintenance(False)) <= before)
         print("Fixes applied. Remaining:")
         sys.exit(report("LANGUAGES", scan_languages(False)) | report("MAINTENANCE", scan_maintenance(False)))
     elif cmd == "audit":

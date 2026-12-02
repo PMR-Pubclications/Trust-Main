@@ -15,7 +15,7 @@ on:
       - "shell_guard/**"
 
 permissions:
-  contents: read
+  contents: write
   issues: write
 
 jobs:
@@ -80,6 +80,14 @@ jobs:
         if: steps.audit.outcome == 'success'
         run: |
           for n in $(gh issue list --label warden-alert --state open --json number --jq '.[].number'); do gh issue close "$n" --comment "Trust-Shell is sealed and clean."; done
+
+      - name: Persist learned knowledge
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          git config user.name "bot-learning"
+          git config user.email "bot-learning@users.noreply.github.com"
+          git add -A bot_knowledge ':!bot_knowledge/local'
+          git diff --cached --quiet || { git commit -m "bots: update learned knowledge" && git pull --rebase -q && git push; }
 
       - name: Fail run so GitHub notifies you
         if: steps.audit.outcome == 'failure'

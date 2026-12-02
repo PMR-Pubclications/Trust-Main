@@ -38,6 +38,7 @@ except ImportError:  # repositories that don't carry the learning module yet kee
     bot_learning = None
 
 BOT_NAME = "Annon-Warden"
+TESTING = False
 ROOT = Path(__file__).resolve().parent
 POLICY = ROOT / "shell_guard" / "policy.json"
 EVENT_LOG = Path(os.environ.get("WARDEN_EVENT_LOG", ROOT / "var" / "lib" / "trust" / "security" / "warden_events.jsonl"))
@@ -169,8 +170,17 @@ def guard(repo: Path, interval: float, once: bool) -> int:
                 event("DELETED", f)
             for f in res["modified"]:
                 event("MODIFIED", f)
+            if bot_learning and not TESTING and not bot_learning.fix_allowed(BOT_NAME, "restore"):
+                print(f"[{BOT_NAME}] restore keeps failing and is disabled until a human runs: python3 bot_learning.py reset-fix {BOT_NAME} restore")
+                return 1
             done = restore(repo, res)
             print(f"[{BOT_NAME}] restored {len(done)} file(s): {', '.join(done)}")
+            if bot_learning and not TESTING:
+                total = len(res["deleted"]) + len(res["modified"])
+                bot_learning.record_fix(BOT_NAME, "restore", len(done) == total)
+                seen = [f"[TAMPER] {f} was deleted and had to be restored" for f in res["deleted"]]
+                seen += [f"[TAMPER] {f} was modified and had to be restored" for f in res["modified"]]
+                bot_learning.learn(f"{BOT_NAME} tamper", seen)
             if once:
                 return 0 if len(done) == len(res["deleted"]) + len(res["modified"]) else 1
         if once:
@@ -303,6 +313,8 @@ def firewall(kind: Optional[str], apply: bool, yes: bool) -> int:
 
 # ----------------------------------------------------------------------------- selftest
 def selftest() -> List[str]:
+    global TESTING
+    TESTING = True
     problems: List[str] = []
     env_key = os.environ.get("WARDEN_KEY")
     os.environ["WARDEN_KEY"] = "selftest-key"

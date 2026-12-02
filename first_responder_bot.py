@@ -351,8 +351,14 @@ def main() -> None:
         problems = selftest()
     else:
         if cmd == "fix":
-            audit(fix=True)
-            print(f"{BOT_NAME}: safe fixes applied.")
+            if bot_learning and not bot_learning.fix_allowed(BOT_NAME, "auto-fix"):
+                print(f"{BOT_NAME}: auto-fix keeps failing and is disabled until a human runs: python3 bot_learning.py reset-fix {BOT_NAME} auto-fix")
+            else:
+                before = len(audit())
+                audit(fix=True)
+                if bot_learning:
+                    bot_learning.record_fix(BOT_NAME, "auto-fix", len(audit()) <= before)
+                print(f"{BOT_NAME}: safe fixes applied.")
         problems = audit()
         problems = bot_learning.learn(BOT_NAME, problems) if bot_learning else problems
     print(f"{BOT_NAME} {cmd}: " + ("OK" if not problems else f"{len(problems)} item(s)"))
