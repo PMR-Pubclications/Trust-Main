@@ -53,22 +53,13 @@ m4/lt~obsolete.m4
 # (which is called by configure script))
 Makefile
 
-.git
-.github
-node_modules
-npm-debug.log
-yarn.lock
-pnpm-lock.yaml
-.env
-.env.*
-coverage
-dist
-build
-.DS_Store
+# /security standalone service (see security/.gitignore for full rules)
+security/node_modules/
+security/.env
+security/build/
+security/data/
 
-
-node_modules/
-.env
-*.log
-local-config.json
-
+# Gradle / Android build artifacts (generated locally by CI/build tooling)
+.gradle/
+**/build/
+*.class
