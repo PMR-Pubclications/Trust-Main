@@ -13,12 +13,19 @@ import datetime
 import json
 import os
 import queue
+import sys
 import threading
 import time
 import wave
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
+
+for _parent in Path(__file__).resolve().parents:
+    if (_parent / "sensor_status.py").exists():
+        sys.path.insert(0, str(_parent))
+        break
+from sensor_status import sensor_status_section
 
 # Audio Configuration
 SAMPLE_RATE = 16000
@@ -116,6 +123,7 @@ class ClinicalOverrideTracker:
         self.incident_id = incident_id
         self.patient_id = patient_id
         self.session_timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.session_start_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
         
         # Start persistent audio capture
         self.audio_filename = REPORTS_DIR / f"audio_{self.incident_id}_{self.session_timestamp}.wav"
@@ -187,6 +195,9 @@ def compile_ePCR_report_package(tracker: ClinicalOverrideTracker) -> Path:
             "total_overrides_detected": len(tracker.confirmed_overrides),
             "compliance_flag": "NON_COMPLIANT_OVERRIDE" if tracker.confirmed_overrides else "FULL_COMPLIANCE"
         },
+        "sensor_status": sensor_status_section(
+            start=tracker.session_start_utc, end=datetime.datetime.now(datetime.timezone.utc).isoformat()
+        ),
         "override_incident_details": [asdict(e) for e in tracker.confirmed_overrides]
     }
 

@@ -4,9 +4,17 @@ import datetime
 import hashlib
 import json
 import logging
+import sys
 import time
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 import numpy as np
+
+for _parent in Path(__file__).resolve().parents:
+    if (_parent / "sensor_status.py").exists():
+        sys.path.insert(0, str(_parent))
+        break
+from sensor_status import sensor_status_section
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
@@ -20,6 +28,7 @@ class IncidentPackage:
     audio_buffer_sha256: str
     raw_audio_bytes: bytes
     telemetry_summary: Dict[str, float]
+    sensor_status: Dict = dataclasses.field(default_factory=dict)
 
     def to_json(self) -> str:
         return json.dumps({
@@ -28,7 +37,8 @@ class IncidentPackage:
             "timestamp": self.timestamp,
             "gps": {"lat": self.gps_coordinates[0], "lon": self.gps_coordinates[1]},
             "buffer_sha256": self.audio_buffer_sha256,
-            "telemetry": self.telemetry_summary
+            "telemetry": self.telemetry_summary,
+            "sensor_status": self.sensor_status
         }, indent=2)
 
 
@@ -180,10 +190,17 @@ class EscalationEngine:
                 "KINEMATIC_STRUGGLE" if imu_results["is_struggle"] else "ACOUSTIC_DISTRESS"
             )
 
+            now = datetime.datetime.now(datetime.timezone.utc)
+            window_start = (now - datetime.timedelta(seconds=self.audio_buffer.max_bytes // (
+                self.audio_buffer.sample_rate * self.audio_buffer.bytes_per_sample))).isoformat()
+            sensor_status = sensor_status_section(start=window_start, end=now.isoformat())
+            if sensor_status["flag"] != "SENSORS_CONTINUOUS":
+                logging.warning("SENSOR ALERT: %s recorded in incident package.", sensor_status["flag"])
+
             package = IncidentPackage(
                 officer_id=self.officer_id,
                 trigger_type=trigger_type,
-                timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                timestamp=now.isoformat(),
                 gps_coordinates=current_gps,
                 audio_buffer_sha256=buffer_hash,
                 raw_audio_bytes=audio_bytes,
@@ -191,7 +208,8 @@ class EscalationEngine:
                     "max_g": imu_results["max_g"],
                     "e_kinetic": imu_results["e_kinetic"],
                     "gyro_saturation": imu_results["gyro_saturation"]
-                }
+                },
+                sensor_status=sensor_status
             )
             self._dispatch_to_internal_affairs(package)
             return package

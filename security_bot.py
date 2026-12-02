@@ -1,7 +1,7 @@
 """Annon-Setinel - cross-repository security bot.
 
 Commands:
-  scan [owner]            audit every repo (hardening, secrets, misplaced/fragmented files, drift)
+  scan [owner]            audit every repo (hardening, secrets, misplaced/fragmented files, camera/mic off events, drift)
   fix [owner] [--no-push] apply safe fixes and restore drifted protected files
   approve [owner]         record the current state of every repo as the approved baseline
 """
@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 ROOT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT_DIR))
 POLICY_FILE = ROOT_DIR / "security_policy.json"
 BASELINE_DIR = ROOT_DIR / "security_baselines"
 BOT_NAME = "Annon-Setinel"
@@ -225,8 +226,29 @@ def scan_drift(repo: Path, name: str, policy: Dict[str, Any]) -> List[str]:
     return issues
 
 
+SENSOR_LOG_REL = "var/lib/trust/security/sensor_events.jsonl"
+ENGINE_REPO = "AudioVideoEngine-CPP"
+
+
+def scan_sensors(repo: Path, name: str) -> List[str]:
+    """Flag every camera/microphone off interval the audio/video engine logged."""
+    from sensor_status import off_intervals, read_events
+
+    issues: List[str] = []
+    if name == ENGINE_REPO and not (repo / "include" / "SensorMonitor.h").exists():
+        issues.append("[SENSOR] engine has no SensorMonitor; camera/microphone state is not being logged")
+    log = repo / SENSOR_LOG_REL
+    if log.exists():
+        for i in off_intervals(read_events(log)):
+            state = "STILL OFF" if i["still_off"] else f"off for {i['duration_seconds']}s"
+            issues.append(
+                f"[SENSOR] {i['sensor']} {i['device']} turned off at {i['off_at']} ({state}, reason: {i['reason']})"
+            )
+    return issues
+
+
 def scan_repo(repo: Path, name: str, policy: Dict[str, Any]) -> List[str]:
-    return scan_hardening(repo) + scan_secrets(repo) + scan_layout(repo) + scan_drift(repo, name, policy)
+    return scan_hardening(repo) + scan_secrets(repo) + scan_layout(repo) + scan_sensors(repo, name) + scan_drift(repo, name, policy)
 
 
 def commit(repo: Path, message: str) -> subprocess.CompletedProcess:
