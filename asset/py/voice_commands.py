@@ -43,6 +43,18 @@ ALIAS_MAP = {
 }
 
 
+def universal_reply(text: str) -> str | None:
+    """Falls back to the repository-wide vocabulary (voice_universal.py at the repo root)."""
+    sys.path.insert(0, str(REPO_ROOT))
+    try:
+        import voice_universal
+    except ImportError:
+        return None
+    session = voice_universal.Session()
+    intent, _ = voice_universal.resolve(text, session.vocab)
+    return session.hear(text) if intent else None
+
+
 def normalize(value: str) -> str:
     return "".join(ch.lower() for ch in value if ch.isalnum() or ch in {"-", "_", " "}).replace("  ", " ").strip()
 
@@ -184,6 +196,10 @@ def handle_command(command: str) -> int:
 
     matches = get_script_matches(query)
     if not matches:
+        reply = universal_reply(value)
+        if reply:
+            print(reply)
+            return 0
         print(f"No matching script found for: {value}")
         print("Try: help")
         return 1

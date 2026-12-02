@@ -249,6 +249,18 @@ class VoiceCommandRouter:
             self._execute_target(target_path)
             return True
 
+        # 4. Repository-wide universal vocabulary (voice_universal.py at the repo root)
+        sys.path.insert(0, str(TRUST_MAIN_DIR))
+        try:
+            import voice_universal
+            session = voice_universal.Session()
+            intent, _ = voice_universal.resolve(spoken_text, session.vocab)
+            if intent:
+                logging.info(f"[VoiceRouter] Universal vocabulary: {session.hear(spoken_text)}")
+                return True
+        except ImportError:
+            pass
+
         logging.warning(f'[VoiceRouter] Unrecognized voice command: "{spoken_text}"')
         return False
 
