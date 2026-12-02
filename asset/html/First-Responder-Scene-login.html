@@ -118,15 +118,45 @@
       .submit-card { align-items: stretch; flex-direction: column; }
       .submit-card button { width: 100%; }
     }
+  .skip-link { position: absolute; left: 8px; top: -60px; background: #f8fafc; color: #020617; padding: 10px 16px; border-radius: 4px; z-index: 100; }
+    .skip-link:focus { top: 8px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="masthead">
-      <div class="mark" aria-hidden="true">+</div>
-      <div>
-        <p class="eyebrow">Trust • Field Operations</p>
-        <h1>First responder sign-in</h1>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <main id="main-content" tabindex="-1">
+  <h1>OpenSea NFT Receiver Dashboard</h1>
+
+  <form class="controls" id="nftForm" aria-label="NFT lookup">
+    <label for="chainSelect" class="sr-only">Blockchain</label>
+    <select id="chainSelect">
+      <option value="ethereum">Ethereum</option>
+      <option value="polygon">Polygon</option>
+      <option value="arbitrum">Arbitrum</option>
+      <option value="optimism">Optimism</option>
+      <option value="base">Base</option>
+    </select>
+
+    <label for="contractAddress" class="sr-only">Contract address</label>
+    <input type="text" id="contractAddress" class="address" placeholder="Contract Address" value="0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D">
+    <label for="tokenId" class="sr-only">Token ID</label>
+    <input type="text" id="tokenId" class="token-id" placeholder="Token ID" value="1">
+    
+    <button type="submit">Fetch NFT</button>
+  </form>
+
+  <div id="statusMsg" class="status-msg" role="status" aria-live="polite">Fetching NFT details...</div>
+
+  <div id="nftCard" class="card" aria-live="polite">
+    <img id="nftImage" src="" alt="Artwork for the NFT shown in this card">
+    <div class="card-content">
+      <div id="nftName" class="card-title">-</div>
+
+      <div class="info-row">
+        <span class="info-label">Floor Cost / Price</span>
+        <span id="nftCost" class="info-value">-</span>
       </div>
     </header>
     <p class="intro">Verify your identity before entering the secure operations workspace. Each check is confirmed by the configured security service.</p>
@@ -161,10 +191,10 @@
           <h2 id="face-heading">Camera identity check</h2>
         </div>
       </div>
-      <p class="muted">Camera access only provides a preview. Face verification, when configured, is performed by your security service—not by this page.</p>
-      <div class="video-wrap">
-        <video id="camera-preview" autoplay muted playsinline hidden aria-label="Live camera preview"></video>
-        <span id="camera-placeholder" class="video-placeholder">Camera is off</span>
+
+      <div class="action-buttons">
+        <a id="buyLink" class="btn-action btn-buy" target="_blank" rel="noopener noreferrer" href="#">Buy<span class="sr-only"> (opens in a new tab)</span></a>
+        <a id="sellLink" class="btn-action btn-sell" target="_blank" rel="noopener noreferrer" href="#">Sell<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
       <div class="button-row">
         <button id="start-camera" type="button">Start camera</button>
@@ -203,6 +233,9 @@
     <p id="auth-message" class="status-line" role="status" aria-live="polite"></p>
   </main>
 
+  </main>
+
+  <!-- Embedded OpenSea Receiver Script -->
   <script>
     // Configure these values for the trusted backend deployment. Leave blank to fail closed.
     const CONFIG = Object.freeze({
@@ -679,6 +712,15 @@
       resizeCanvas();
       animationFrame = requestAnimationFrame(drawWave);
     })();
+
+    // Run automatically on page load for the default values
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('nftForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        OpenSeaReceiver.fetchData();
+      });
+      OpenSeaReceiver.fetchData();
+    });
   </script>
 </body>
 </html>

@@ -23,10 +23,3 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["npm", "start"]
-
-# Modelfile
-FROM ./forensic_qwen2.5_7b_gguf/unsloth.Q4_K_M.gguf
-
-SYSTEM """
-You are a specialized Forensic Science Assistant. Always offload mathematical, thermodynamic, structural, and ballistic calculations to tool calls.
-"""
