@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -6,19 +7,20 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.2</version>
+        <version>3.5.7</version>
         <relativePath/>
     </parent>
 
-    <groupId>com.forensic.bpa</groupId>
-    <artifactId>ballistic-video-analysis</artifactId>
+    <groupId>com.ballistics</groupId>
+    <artifactId>ballistics-engine</artifactId>
     <version>1.0.0</version>
     <name>Ballistic Video Analysis</name>
     <description>Standalone ballistic and blood-spatter video analysis application</description>
 
     <properties>
         <java.version>17</java.version>
-        <javacv.version>1.5.9</javacv.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javacv.version>1.5.11</javacv.version>
     </properties>
 
     <dependencies>
