@@ -6,6 +6,8 @@
     "node_modules/**",
     "build/**",
     "voice_universal.py",
+    "bot_learning.py",
+    "bot_knowledge/**",
     "voice_vocabulary.json",
     "voice_reader.py",
     "sensor_status.py",

@@ -23,6 +23,11 @@ import time
 from pathlib import Path
 from typing import List
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 BOT_NAME = "Annon-Responder"
 ROOT = Path(__file__).resolve().parent
 MODULE_DIRS = ["modules/ems", "modules/fire", "modules/police", "modules/firstResponder", "modules/lifeguard", "modules/dot", "modules/modules"]
@@ -349,6 +354,7 @@ def main() -> None:
             audit(fix=True)
             print(f"{BOT_NAME}: safe fixes applied.")
         problems = audit()
+        problems = bot_learning.learn(BOT_NAME, problems) if bot_learning else problems
     print(f"{BOT_NAME} {cmd}: " + ("OK" if not problems else f"{len(problems)} item(s)"))
     for p in problems:
         print(f" - {p}")

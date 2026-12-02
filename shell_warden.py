@@ -32,6 +32,11 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 BOT_NAME = "Annon-Warden"
 ROOT = Path(__file__).resolve().parent
 POLICY = ROOT / "shell_guard" / "policy.json"
@@ -355,6 +360,8 @@ def resolve_repo(args: List[str]) -> Path:
 
 
 def report(title: str, problems: List[str]) -> int:
+    if title == "audit" and bot_learning:
+        problems = bot_learning.learn(BOT_NAME, problems)
     print(f"{BOT_NAME} {title}: " + ("OK" if not problems else f"{len(problems)} item(s)"))
     for p in problems:
         print(f" - {p}")

@@ -75,3 +75,6 @@ tts/vendor/
 modules/Annon/data/databases/*.db
 med_library/state.json
 __pycache__/
+
+# private spoken-phrase counts learned by Annon-Voice
+bot_knowledge/local/

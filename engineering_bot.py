@@ -9,6 +9,11 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 ROOT_DIR = Path(__file__).resolve().parent
 CONTEXT_FILE = ROOT_DIR / "bot_context.json"
 
@@ -375,6 +380,7 @@ def main() -> None:
 
     if command == "audit":
         conflicts = scan_folder_rules(context) + scan_code_conflicts(context)
+        conflicts = bot_learning.learn("Annon-Engineer", conflicts) if bot_learning else conflicts
         if not conflicts:
             print("AUDIT PASSED: No structural or code conflicts detected.")
             sys.exit(0)

@@ -15,12 +15,17 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 from security_bot import clone, git, list_repos, run
 
 BOT_NAME = "Annon-Voice"
 BOT_EMAIL = "annon-voice@users.noreply.github.com"
 ROOT_DIR = Path(__file__).resolve().parent
-UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json", "sensor_status.py", "voice_reader.py"]
+UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json", "sensor_status.py", "voice_reader.py", "bot_learning.py"]
 ENGINE_REPO = "AudioVideoEngine-CPP"
 ENGINE_COMPONENTS = {
     "microphone input": "src/audio_input_driver.hpp",
@@ -158,6 +163,7 @@ def cmd_audit(owner: str) -> int:
             problems.append(f"[{r['name']}] could not be cloned")
             continue
         problems += [f"[{r['name']}] {p}" for p in scan_repo(dest, r["name"])]
+    problems = bot_learning.learn(BOT_NAME, problems) if bot_learning else problems
     if not problems:
         print(f"VOICE INTERFACE UNIVERSAL AND HEALTHY across {owner}.")
         return 0

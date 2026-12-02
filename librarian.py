@@ -35,6 +35,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 BOT_NAME = "The Librarian"
 ROOT_DIR = Path(__file__).resolve().parent
 LAW_DIR = ROOT_DIR / "law_library"
@@ -456,6 +461,8 @@ def scan_maintenance(fix: bool) -> List[str]:
 
 # ----------------------------------------------------------------------------- cli
 def report(title: str, problems: List[str]) -> int:
+    if bot_learning:
+        problems = bot_learning.learn(f"{BOT_NAME} {title}", problems)
     print(f"{title}: " + ("OK" if not problems else f"{len(problems)} item(s)"))
     for p in problems:
         print(f" - {p}")

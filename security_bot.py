@@ -15,6 +15,11 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+try:
+    import bot_learning
+except ImportError:  # repositories that don't carry the learning module yet keep working unchanged
+    bot_learning = None
+
 ROOT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT_DIR))
 POLICY_FILE = ROOT_DIR / "security_policy.json"
@@ -329,6 +334,7 @@ def cmd_scan(owner: str, policy: Dict[str, Any]) -> int:
             problems.append(f"[{owner}/{r['name']}] [CLONE FAILED]")
             continue
         problems += [f"[{owner}/{r['name']}] {i}" for i in scan_repo(dest, r["name"], policy)]
+    problems = bot_learning.learn(BOT_NAME, problems) if bot_learning else problems
     if not problems:
         print(f"SECURITY CLEAN for {owner}.")
         return 0
