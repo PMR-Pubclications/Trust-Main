@@ -1,0 +1,57 @@
+{
+  "repo": "Trust-Shell",
+  "mutable": [
+    ".warden/**",
+    ".git/**",
+    "node_modules/**",
+    "build/**",
+    "voice_universal.py",
+    "voice_vocabulary.json",
+    "voice_reader.py",
+    "sensor_status.py",
+    "SECURITY.md",
+    ".github/dependabot.yml"
+  ],
+  "firewall": {
+    "inbound_tcp": [],
+    "loopback_only_tcp": [
+      3000
+    ],
+    "outbound_tcp": [
+      53,
+      80,
+      443
+    ],
+    "outbound_udp": [
+      53,
+      123
+    ],
+    "inbound_rate_per_second": 30
+  },
+  "forbidden": [
+    {
+      "id": "hidden-process",
+      "severity": "HIGH",
+      "regex": "detached\\s*:\\s*true[\\s\\S]{0,120}stdio\\s*:\\s*['\\\"]ignore['\\\"]|stdio\\s*:\\s*['\\\"]ignore['\\\"][\\s\\S]{0,120}detached\\s*:\\s*true",
+      "why": "a silent detached background process"
+    },
+    {
+      "id": "miner",
+      "severity": "HIGH",
+      "regex": "(?i)\\b(xmrig|[a-z0-9]*miner-daemon|stratum\\+tcp|cryptonight)\\b",
+      "why": "a cryptocurrency miner; it must be disclosed to and consented to by every user"
+    },
+    {
+      "id": "remote-exec",
+      "severity": "HIGH",
+      "regex": "(urlretrieve|urlopen|requests\\.get)\\([\\s\\S]{0,600}(subprocess\\.(run|call|Popen)|os\\.system|exec\\()",
+      "why": "downloads code and runs it with no pinned hash or signature"
+    },
+    {
+      "id": "wildcard-bind",
+      "severity": "MEDIUM",
+      "regex": "['\\\"]0\\.0\\.0\\.0['\\\"]",
+      "why": "listens on every network interface"
+    }
+  ]
+}

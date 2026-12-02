@@ -1,0 +1,86 @@
+name: Annon-Warden
+
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+    inputs:
+      reseal:
+        description: "Reseal Trust-Shell after you have reviewed its changes (true/false)"
+        required: false
+        default: "false"
+  push:
+    paths:
+      - "shell_warden.py"
+      - "shell_guard/**"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  warden:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+      WARDEN_KEY: ${{ secrets.WARDEN_KEY }}
+      HAS_PUSH: ${{ secrets.BOT_TOKEN != '' }}
+      RESEAL: ${{ github.event.inputs.reseal }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Self-test the warden
+        run: python3 shell_warden.py selftest
+
+      - name: Clone Trust-Shell
+        run: gh repo clone PMR-Pubclications/Trust-Shell ../Trust-Shell
+
+      - name: Seal (first run or approved reseal)
+        if: env.WARDEN_KEY != '' && env.HAS_PUSH == 'true'
+        working-directory: ../Trust-Shell
+        run: |
+          if [ ! -f .warden/manifest.json ] || [ "$RESEAL" = "true" ]; then
+            python3 "$GITHUB_WORKSPACE/shell_warden.py" seal --repo .
+            git config user.name "Annon-Warden"
+            git config user.email "annon-warden@users.noreply.github.com"
+            git add .warden/manifest.json
+            git diff --cached --quiet || { git commit -m "Annon-Warden: seal integrity manifest"; git push; }
+          fi
+
+      - name: Self-heal deleted or modified files
+        if: env.WARDEN_KEY != '' && env.HAS_PUSH == 'true'
+        working-directory: ../Trust-Shell
+        run: |
+          python3 "$GITHUB_WORKSPACE/shell_warden.py" guard --repo . --once || true
+          git config user.name "Annon-Warden"
+          git config user.email "annon-warden@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -m "Annon-Warden: restore sealed files"; git push; }
+
+      - name: Audit
+        id: audit
+        continue-on-error: true
+        run: |
+          python3 shell_warden.py audit --repo ../Trust-Shell | tee report.txt
+          [ -n "$WARDEN_KEY" ] || echo " - [MEDIUM] WARDEN_KEY secret is not set; the manifest cannot be signed" | tee -a report.txt
+          ! grep -q "item(s)\|WARDEN_KEY secret" report.txt
+
+      - name: Open or update alert issue
+        if: steps.audit.outcome == 'failure'
+        run: |
+          gh label create warden-alert --color B60205 --force || true
+          body="$(printf 'Annon-Warden found problems protecting Trust-Shell.\n\nRun: %s/%s/actions/runs/%s\n\n```\n%s\n```' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(head -c 60000 report.txt)")"
+          num="$(gh issue list --label warden-alert --state open --json number --jq '.[0].number')"
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "Annon-Warden: Trust-Shell needs attention" --label warden-alert --body "$body"; fi
+
+      - name: Close alert issue when clean
+        if: steps.audit.outcome == 'success'
+        run: |
+          for n in $(gh issue list --label warden-alert --state open --json number --jq '.[].number'); do gh issue close "$n" --comment "Trust-Shell is sealed and clean."; done
+
+      - name: Fail run so GitHub notifies you
+        if: steps.audit.outcome == 'failure'
+        run: exit 1
