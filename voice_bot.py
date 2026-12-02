@@ -20,7 +20,7 @@ from security_bot import clone, git, list_repos, run
 BOT_NAME = "Annon-Voice"
 BOT_EMAIL = "annon-voice@users.noreply.github.com"
 ROOT_DIR = Path(__file__).resolve().parent
-UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json"]
+UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json", "sensor_status.py"]
 ENGINE_REPO = "AudioVideoEngine-CPP"
 ENGINE_COMPONENTS = {
     "microphone input": "src/audio_input_driver.hpp",
