@@ -20,6 +20,14 @@ def load_context() -> Dict[str, Any]:
         return json.load(f)
 
 
+def is_vendored(path: Path, root: Path) -> bool:
+    """tts/vendor holds git-ignored third-party packages rebuilt by tts/update.py."""
+    try:
+        return path.relative_to(root).parts[:2] == ("tts", "vendor")
+    except ValueError:
+        return False
+
+
 def scan_folder_rules(context: Dict[str, Any], root: Path = ROOT_DIR) -> List[str]:
     issues: List[str] = []
     rules = context.get("architecture_rules", {})
@@ -31,7 +39,7 @@ def scan_folder_rules(context: Dict[str, Any], root: Path = ROOT_DIR) -> List[st
         parts = [p for p in rel.parts if not p.startswith(".")]
 
         # Skip hidden git/github internals when checking project depth
-        dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and not is_vendored(Path(dirpath) / d, root)]
 
         for part in parts:
             if part in forbidden:
@@ -264,7 +272,7 @@ def fix_repo(context: Dict[str, Any], repo: Path, full: str) -> List[str]:
             done.append(f"moved forbidden '{bad}/' into '{shell}/'")
 
     for py_file in repo.rglob("*.py"):
-        if ".git" in py_file.parts or py_file.name in {"engineering_bot.py", "descrambler.py"}:
+        if ".git" in py_file.parts or is_vendored(py_file, root) or py_file.name in {"engineering_bot.py", "descrambler.py"}:
             continue
         source = py_file.read_text(encoding="utf-8", errors="replace")
         new, notes = fix_python_source(source, str(py_file))
