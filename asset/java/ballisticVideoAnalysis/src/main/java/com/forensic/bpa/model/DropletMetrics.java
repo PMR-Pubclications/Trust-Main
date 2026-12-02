@@ -6,8 +6,17 @@ public class DropletMetrics {
     private final double orientationDegrees;
     private final double impactAngleRad;
     private final Vector3D trajectoryRay;
+    private final double centerX;
+    private final double centerY;
 
     public DropletMetrics(double width, double length, double orientationDegrees, Vector3D cameraPos) {
+        this(width, length, orientationDegrees, 0, 0);
+    }
+
+    /** centerX/centerY are the stain centroid in image pixels. */
+    public DropletMetrics(double width, double length, double orientationDegrees, double centerX, double centerY) {
+        this.centerX = Double.isFinite(centerX) ? centerX : 0;
+        this.centerY = Double.isFinite(centerY) ? centerY : 0;
         this.width = Double.isFinite(width) ? Math.max(0, width) : 0;
         double safeLength = Double.isFinite(length) && length > 0 ? length : this.width + 1e-5;
         this.length = Math.max(safeLength, this.width + 1e-5);
@@ -33,4 +42,6 @@ public class DropletMetrics {
     public double getWidth() { return width; }
     public double getLength() { return length; }
     public Vector3D getTrajectoryRay() { return trajectoryRay; }
+    public double getCenterX() { return centerX; }
+    public double getCenterY() { return centerY; }
 }

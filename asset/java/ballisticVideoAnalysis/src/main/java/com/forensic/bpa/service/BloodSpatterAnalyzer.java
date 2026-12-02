@@ -2,12 +2,17 @@ package com.forensic.bpa.service;
 
 import com.forensic.bpa.model.DropletMetrics;
 import com.forensic.bpa.model.Vector3D;
+import com.forensic.bpa.spatial.Point3D;
+import com.forensic.bpa.spatial.Ray3D;
+import com.forensic.bpa.spatial.Trajectory3DSolver;
 import org.bytedeco.javacpp.Loader;
 import org.bytedeco.opencv.global.opencv_core;
 import org.bytedeco.opencv.global.opencv_imgproc;
 import org.bytedeco.opencv.opencv_core.*;
 import org.bytedeco.javacv.FFmpegFrameGrabber;
 import org.bytedeco.javacv.OpenCVFrameConverter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -19,6 +24,19 @@ public class BloodSpatterAnalyzer {
 
     static {
         Loader.load(opencv_core.class);
+    }
+
+    private static final int MAX_RAYS = 500;
+
+    private final double pixelsPerMeter;
+
+    public BloodSpatterAnalyzer() {
+        this(1000.0);
+    }
+
+    @Autowired
+    public BloodSpatterAnalyzer(@Value("${forensic.pixels-per-meter:1000}") double pixelsPerMeter) {
+        this.pixelsPerMeter = Double.isFinite(pixelsPerMeter) && pixelsPerMeter > 0 ? pixelsPerMeter : 1000.0;
     }
 
     public ForensicAnalysisResult analyzeVideo(File videoFile) throws Exception {
@@ -63,13 +81,28 @@ public class BloodSpatterAnalyzer {
             }
         }
 
-        // Compute 3D Area of Origin via ray convergence
-        Vector3D areaOfOrigin = calculateAreaOfOrigin(detectedDroplets);
-        
-        // Classify Kinetic Energy Regime (Gunshot vs Blunt Force)
-        String energyRegime = classifyEnergyRegime(detectedDroplets);
+        return analyzeDroplets(detectedDroplets);
+    }
 
-        return new ForensicAnalysisResult(detectedDroplets.size(), areaOfOrigin, energyRegime);
+    /** Turns detected droplets into trajectory rays, solves their convergence point and classifies the regime. */
+    public ForensicAnalysisResult analyzeDroplets(List<DropletMetrics> droplets) {
+        List<Ray3D> rays = buildRays(droplets);
+        Point3D origin = Trajectory3DSolver.computeAreaOfOrigin(rays);
+        Vector3D areaOfOrigin = new Vector3D(origin.x(), origin.y(), origin.z());
+        String energyRegime = classifyEnergyRegime(droplets);
+        return new ForensicAnalysisResult(droplets.size(), areaOfOrigin, energyRegime, rays);
+    }
+
+    private List<Ray3D> buildRays(List<DropletMetrics> droplets) {
+        List<Ray3D> rays = new ArrayList<>();
+        int step = Math.max(1, droplets.size() / MAX_RAYS);
+        for (int i = 0; i < droplets.size() && rays.size() < MAX_RAYS; i += step) {
+            DropletMetrics d = droplets.get(i);
+            Vector3D dir = d.getTrajectoryRay();
+            Point3D anchor = new Point3D(d.getCenterX() / pixelsPerMeter, d.getCenterY() / pixelsPerMeter, 0);
+            rays.add(new Ray3D(anchor, new Point3D(dir.x, dir.y, dir.z)));
+        }
+        return rays;
     }
 
     private List<DropletMetrics> extractBloodstains(Mat src) {
@@ -119,7 +152,8 @@ public class BloodSpatterAnalyzer {
                             continue;
                         }
 
-                        DropletMetrics metrics = new DropletMetrics(width, length, angle, new Vector3D(0, 0, 0));
+                        DropletMetrics metrics = new DropletMetrics(
+                                width, length, angle, ellipse.center().x(), ellipse.center().y());
                         droplets.add(metrics);
                     } catch (RuntimeException ignored) {
                         // Ignore contours that OpenCV cannot fit reliably.
@@ -142,30 +176,6 @@ public class BloodSpatterAnalyzer {
         return droplets;
     }
 
-    private Vector3D calculateAreaOfOrigin(List<DropletMetrics> droplets) {
-        if (droplets == null || droplets.isEmpty()) return new Vector3D(0, 0, 0);
-
-        // Least-Squares Line Intersection Algorithm for 3D Ray Convergence
-        double sumX = 0, sumY = 0, sumZ = 0;
-        int validRays = 0;
-
-        for (DropletMetrics d : droplets) {
-            if (d == null || d.getTrajectoryRay() == null) {
-                continue;
-            }
-            Vector3D ray = d.getTrajectoryRay();
-            // Simple spatial back-projection estimate
-            sumX += ray.x;
-            sumY += ray.y;
-            sumZ += ray.z;
-            validRays++;
-        }
-
-        return validRays == 0
-                ? new Vector3D(0, 0, 0)
-                : new Vector3D(sumX / validRays, sumY / validRays, sumZ / validRays);
-    }
-
     private String classifyEnergyRegime(List<DropletMetrics> droplets) {
         if (droplets == null || droplets.isEmpty()) return "INSUFFICIENT_DATA";
 
@@ -186,5 +196,6 @@ public class BloodSpatterAnalyzer {
         }
     }
 
-    public record ForensicAnalysisResult(int dropletsAnalyzed, Vector3D areaOfOrigin, String energyRegime) {}
+    public record ForensicAnalysisResult(
+            int dropletsAnalyzed, Vector3D areaOfOrigin, String energyRegime, List<Ray3D> spatterRays) {}
 }

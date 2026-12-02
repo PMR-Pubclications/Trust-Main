@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -18,13 +17,17 @@ import java.util.Map;
 @RequestMapping("/api/forensics")
 public class ForensicPipelineController {
 
-    private final BloodSpatterAnalyzer analyzer = new BloodSpatterAnalyzer();
-    private final ReportPackagePublisher publisher = new ReportPackagePublisher();
+    private final BloodSpatterAnalyzer analyzer;
+    private final ReportPackagePublisher publisher;
     private final String reportServiceUrl;
 
     public ForensicPipelineController(
+            BloodSpatterAnalyzer analyzer,
+            ReportPackagePublisher publisher,
             @Value("${forensic.report-service-url:}") String reportServiceUrl
     ) {
+        this.analyzer = analyzer;
+        this.publisher = publisher;
         this.reportServiceUrl = reportServiceUrl;
     }
 
@@ -39,6 +42,12 @@ public class ForensicPipelineController {
                     "message", "A non-empty video file is required."
             ));
         }
+        if (reportServiceUrl == null || reportServiceUrl.isBlank()) {
+            return ResponseEntity.status(503).body(Map.of(
+                    "status", "ERROR",
+                    "message", "forensic.report-service-url (FORENSIC_REPORT_URL) is not configured."
+            ));
+        }
         File tempVideo = null;
         try {
             tempVideo = File.createTempFile("upload_vid_", ".mp4");
@@ -47,8 +56,7 @@ public class ForensicPipelineController {
             // Run video processing
             BloodSpatterAnalyzer.ForensicAnalysisResult result = analyzer.analyzeVideo(tempVideo);
 
-            // Mocked ray list placeholder for pipeline demonstration
-            List<Ray3D> spatterRays = new ArrayList<>();
+            List<Ray3D> spatterRays = result.spatterRays();
 
             // Push payload to report package endpoint
             boolean success = publisher.pushToReportPackage(

@@ -2,6 +2,7 @@ import ast
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -336,9 +337,29 @@ def fix_all_repos(context: Dict[str, Any], owner: str, push: bool = True) -> Lis
     return log
 
 
+def check_ballistics() -> list:
+    """Verifies the ballistics module builds, tests pass and the jar name matches deploy files."""
+    mod = ROOT_DIR / "asset" / "java" / "ballisticVideoAnalysis"
+    problems = []
+    if not (mod / "pom.xml").exists():
+        return ["BALLISTICS: pom.xml missing"]
+    for name in ("Dockerfile", "deploy.sh", "ballistics.service", "README.md"):
+        f = mod / name
+        if f.exists() and "ballistic-video-analysis.jar" not in f.read_text(errors="ignore"):
+            problems.append(f"BALLISTICS: {name} does not reference ballistic-video-analysis.jar")
+    if shutil.which("mvn") is None:
+        return problems + ["BALLISTICS: mvn not installed, cannot build"]
+    r = subprocess.run(["mvn", "-B", "-q", "clean", "package"], cwd=mod, capture_output=True, text=True)
+    if r.returncode != 0:
+        problems.append("BALLISTICS: mvn clean package failed:\n" + (r.stdout + r.stderr)[-1500:])
+    elif not (mod / "target" / "ballistic-video-analysis.jar").exists():
+        problems.append("BALLISTICS: expected target/ballistic-video-analysis.jar not produced")
+    return problems
+
+
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: python3 engineering_bot.py [audit | audit-all [owner] | fix-all [owner] [--no-push] | status | ask '<question>']")
+        print("Usage: python3 engineering_bot.py [audit | audit-all [owner] | ballistics | fix-all [owner] [--no-push] | status | ask '<question>']")
         sys.exit(1)
 
     command = sys.argv[1].lower()
@@ -372,6 +393,14 @@ def main() -> None:
         results = fix_all_repos(context, owner, push)
         print("\n".join(results) if results else "Nothing to fix.")
         sys.exit(1 if any("FAILED" in r or "failed" in r for r in results) else 0)
+
+    elif command == "ballistics":
+        problems = check_ballistics()
+        if not problems:
+            print("BALLISTICS OK: build, tests and deploy files consistent.")
+            sys.exit(0)
+        print("\n".join(problems))
+        sys.exit(1)
 
     elif command == "status":
         for line in check_workflows(context):

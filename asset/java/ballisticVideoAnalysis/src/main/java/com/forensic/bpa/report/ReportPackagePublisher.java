@@ -9,6 +9,8 @@ import com.forensic.bpa.spatial.Point3D;
 import com.forensic.bpa.spatial.Ray3D;
 import com.forensic.bpa.spatial.Trajectory3DSolver;
 
+import org.springframework.stereotype.Component;
+
 import java.io.File;
 
 import java.net.URI;
@@ -23,6 +25,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
+@Component
 public class ReportPackagePublisher {
 
     private final HttpClient httpClient;
