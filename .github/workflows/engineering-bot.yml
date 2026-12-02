@@ -1,0 +1,33 @@
+name: Trust-Main Engineering Bot
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      question:
+        description: "Engineering question or check for the assistant"
+        required: false
+        default: "Check current workflow status and highlight any integration conflicts."
+
+jobs:
+  run-engineering-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Trust-Main
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Workflow Continuity Status
+        run: python3 engineering_bot.py status
+
+      - name: Run Code & Architecture Conflict Audit
+        run: python3 engineering_bot.py audit
+
+      - name: Generate Context-Grounded Assistant Brief
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 engineering_bot.py ask "${{ github.event.inputs.question }}"
