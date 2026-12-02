@@ -1,0 +1,8 @@
+{
+  "voice": {
+    "commands": {
+      "secure_device": "lockdown unit",
+      "save_evidence": "save evidence"
+    }
+  }
+}

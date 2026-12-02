@@ -47,6 +47,7 @@ const db = new sqlite3.Database(dbPath, (err) => {
   console.log('Connected to the LegacyTrust SQLite database:', dbPath);
 });
 
+
 const run = (sql, params = []) => new Promise((resolve, reject) => {
   db.run(sql, params, function (err) {
     if (err) return reject(err);
