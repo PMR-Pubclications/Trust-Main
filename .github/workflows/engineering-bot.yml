@@ -30,4 +30,6 @@ jobs:
 
       - name: Generate Context-Grounded Assistant Brief
         if: github.event_name == 'workflow_dispatch'
-        run: python3 engineering_bot.py ask "${{ github.event.inputs.question }}"
+        env:
+          QUESTION: ${{ github.event.inputs.question }}
+        run: python3 engineering_bot.py ask "$QUESTION"
