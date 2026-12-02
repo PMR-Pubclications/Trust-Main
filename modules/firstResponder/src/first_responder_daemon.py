@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import signal
 import socket
 import os
 import time
@@ -23,6 +24,7 @@ class FirstResponderDaemon:
         if os.path.exists(SOCKET_PATH):
             os.remove(SOCKET_PATH)
 
+        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
         server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         server.bind(SOCKET_PATH)
         server.listen(5)

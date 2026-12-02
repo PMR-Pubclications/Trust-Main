@@ -9,7 +9,7 @@ import json
 import os
 from datetime import datetime
 
-EMS_DATABASE_FILE = "ems_success_registry.json"
+EMS_DATABASE_FILE = os.environ.get("EMS_REGISTRY", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ems_success_registry.json"))
 
 class EMSSuccessRegistry:
     def __init__(self, db_path=EMS_DATABASE_FILE):

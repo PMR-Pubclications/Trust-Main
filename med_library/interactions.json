@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "reviewed": false,
+  "review_note": "DRAFT seeded from the previous EMS checker matrix. A clinician or pharmacist must review every entry before anyone relies on it. Flags support, and never replace, clinical judgment and local protocol.",
+  "label_source": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22{name}%22&limit=1",
+  "classes": {
+    "pde5_inhibitor": ["sildenafil", "tadalafil", "vardenafil"],
+    "anticoagulant": ["warfarin", "apixaban", "rivaroxaban", "dabigatran"],
+    "benzodiazepine": ["alprazolam", "diazepam", "lorazepam", "midazolam"],
+    "opioid": ["morphine", "fentanyl"],
+    "nonselective_beta_blocker": ["propranolol"]
+  },
+  "aliases": {
+    "viagra": "sildenafil", "cialis": "tadalafil", "levitra": "vardenafil",
+    "coumadin": "warfarin", "eliquis": "apixaban", "xarelto": "rivaroxaban",
+    "xanax": "alprazolam", "valium": "diazepam", "ativan": "lorazepam",
+    "nitro": "nitroglycerin", "nitrostat": "nitroglycerin", "asa": "aspirin",
+    "adrenaline": "epinephrine", "epipen": "epinephrine", "inderal": "propranolol"
+  },
+  "allergy_groups": {
+    "salicylates": ["aspirin"],
+    "salicylate": ["aspirin"],
+    "opiates": ["morphine", "fentanyl"],
+    "opioids": ["morphine", "fentanyl"]
+  },
+  "interactions": [
+    {
+      "id": "nitroglycerin-pde5",
+      "a": "nitroglycerin", "b": "@pde5_inhibitor",
+      "severity": "CRITICAL", "blocks": true,
+      "effect": "Severe, potentially fatal drop in blood pressure.",
+      "ems": "Do not give nitroglycerin. Patient takes a PDE5 inhibitor. Consider medical direction.",
+      "patient": "Tell the paramedic you take this medicine. It can cause a dangerous drop in blood pressure with nitroglycerin."
+    },
+    {
+      "id": "aspirin-anticoagulant",
+      "a": "aspirin", "b": "@anticoagulant",
+      "severity": "HIGH", "blocks": true,
+      "effect": "Increased bleeding risk.",
+      "ems": "Aspirin held. Patient is on an anticoagulant. Confirm with medical direction before giving.",
+      "patient": "Tell the paramedic you take a blood thinner. Aspirin can raise your risk of bleeding."
+    },
+    {
+      "id": "opioid-opioid",
+      "a": "morphine", "b": "fentanyl",
+      "severity": "HIGH", "blocks": true,
+      "effect": "Additive respiratory depression.",
+      "ems": "Morphine held. Patient has fentanyl on board. Watch breathing and confirm with medical direction.",
+      "patient": "Tell the paramedic about any fentanyl patch or opioid you use. Together they can slow your breathing."
+    },
+    {
+      "id": "morphine-benzodiazepine",
+      "a": "morphine", "b": "@benzodiazepine",
+      "severity": "HIGH", "blocks": true,
+      "effect": "Profound sedation and respiratory depression (boxed warning on opioid labels).",
+      "ems": "Morphine held. Patient takes a benzodiazepine. Watch breathing and confirm with medical direction.",
+      "patient": "Tell the paramedic about any sedative or anxiety medicine. With morphine it can slow your breathing."
+    },
+    {
+      "id": "epinephrine-beta-blocker",
+      "a": "epinephrine", "b": "@nonselective_beta_blocker",
+      "severity": "HIGH", "blocks": true,
+      "effect": "Unopposed alpha effect can cause severe hypertension and reflex bradycardia; epinephrine may be less effective.",
+      "ems": "Epinephrine flagged. Patient takes a nonselective beta blocker. Confirm with medical direction.",
+      "patient": "Tell the paramedic you take a beta blocker. It changes how epinephrine works."
+    }
+  ]
+}

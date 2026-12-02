@@ -27,7 +27,7 @@ def compile_first_responder_report():
 ## Executive Technical Briefing & Hardware Telemetry Report
 
 ### Operational Overview
-The TFML `firstResponder` module serves as the primary hardware streaming service[span_3](start_span)[span_3](end_span). Operating at Layer 0–1 of the zero-trust architecture, it intercepts raw sensor feeds (I2C/SPI/UART), signs data via Trusted Execution Environment (TEE) hardware keys, and captures un-smoothed 3D LiDAR and thermal telemetry for court-admissible chain of custody[span_4](start_span)[span_4](end_span).
+The TFML `firstResponder` module serves as the primary hardware streaming service. Operating at Layer 0–1 of the zero-trust architecture, it intercepts raw sensor feeds (I2C/SPI/UART), signs data via Trusted Execution Environment (TEE) hardware keys, and captures un-smoothed 3D LiDAR and thermal telemetry for court-admissible chain of custody.
 
 ---
 
@@ -39,19 +39,19 @@ The TFML `firstResponder` module serves as the primary hardware streaming servic
     if events:
         for ev in events:
             report_content += f"""
-- **Session ID {ev.get('session_id')}** -> **Sensor Module: {ev.get('module_source')}**[span_5](start_span)[span_5](end_span)
-  - **Capture Type:** {ev.get('capture_type')}[span_6](start_span)[span_6](end_span)
-  - **Hardware Attestation:** {ev.get('hardware_attestation_status')}[span_7](start_span)[span_7](end_span)
-  - **Cryptographic Hash:** `{ev.get('payload_hash', 'N/A')}`[span_8](start_span)[span_8](end_span)
-  - **Operational Impact:** {ev.get('operational_impact')}[span_9](start_span)[span_9](end_span)
+- **Session ID {ev.get('session_id')}** -> **Sensor Module: {ev.get('module_source')}**
+  - **Capture Type:** {ev.get('capture_type')}
+  - **Hardware Attestation:** {ev.get('hardware_attestation_status')}
+  - **Cryptographic Hash:** `{ev.get('payload_hash', 'N/A')}`
+  - **Operational Impact:** {ev.get('operational_impact')}
 """
     else:
-        report_content += "\n*No first responder telemetry logs recorded in the registry yet.*[span_10](start_span)[span_10](end_span)\n"
+        report_content += "\n*No first responder telemetry logs recorded in the registry yet.*\n"
 
     report_content += f"""
 ---
 *Compiled on: {datetime.utcnow().isoformat()} UTC*  
-*Technical Architecture & Repository:* [Trust-Main First Responder Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2FfirstResponder)[span_11](start_span)[span_11](end_span)
+*Technical Architecture & Repository:* [Trust-Main First Responder Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2FfirstResponder)
 """
 
     with open(OUTPUT_REPORT, "w") as f:

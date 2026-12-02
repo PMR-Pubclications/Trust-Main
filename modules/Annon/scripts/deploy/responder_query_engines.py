@@ -2,13 +2,17 @@ import os
 import sqlite3
 from datetime import datetime
 
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+
+
 class BaseResponderDatabase:
     """Base class handling individual SQLite database connections per first responder module."""
     def __init__(self, db_path: str):
-        self.db_path = db_path
+        self.db_path = db_path if os.path.isabs(db_path) else os.path.join(_REPO_ROOT, db_path)
         self._initialize_local_db()
 
     def _get_connection(self):
+        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         return sqlite3.connect(self.db_path)
 
     def _initialize_local_db(self):

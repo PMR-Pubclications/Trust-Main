@@ -6,6 +6,9 @@
                                                   compare what officers did (and did not) against each region's rules
   python3 librarian.py languages [--fix]          install uploaded language packs, check coverage, rebuild the manifest
   python3 librarian.py maintain [--fix]           validate and organise law_library/ and the language library
+  python3 librarian.py meds [--approve [DRUG]]    refresh FDA label text for every drug in med_library/; changes need pharmacist review
+  python3 librarian.py meds check DRUG [--patient patient.json] [--json]
+                                                  conflicts with separate EMS and patient messages (exit 1 if blocking/unchecked)
   python3 librarian.py transcribe AUDIO           identify the spoken language and write a full transcript script
   python3 librarian.py identify TEXT...           identify the language of text
   python3 librarian.py audit                      everything above, read-only (exit 1 when something needs attention)
@@ -497,7 +500,12 @@ def main() -> None:
         status |= report("OFFICER FLAGS", [format_flag(f) for f in officer_flags()])
         status |= report("LANGUAGES", scan_languages(False))
         status |= report("MAINTENANCE", scan_maintenance(False))
+        import librarian_meds
+        status |= report("MEDICATIONS", librarian_meds.validate() + librarian_meds.refresh())
         sys.exit(status)
+    elif cmd == "meds":
+        import librarian_meds
+        sys.exit(librarian_meds.run(rest))
     elif cmd in ("transcribe", "identify"):
         import librarian_speech
         sys.argv = ["librarian_speech.py", "audio" if cmd == "transcribe" else "text"] + rest

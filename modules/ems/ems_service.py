@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import socket
 import json
 import struct
@@ -8,6 +9,19 @@ from thermal_analyzer import ThermalBleedingDetector
 from ems_voice_parser import EMSVoiceParser
 
 SOCKET_PATH = "/tmp/trust_first_responder.sock"
+
+
+def _medication_library():
+    """The Librarian's medication library, found at the repo root."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for _ in range(4):
+        here = os.path.dirname(here)
+        if os.path.exists(os.path.join(here, "librarian_meds.py")):
+            import sys
+            sys.path.insert(0, here)
+            import librarian_meds
+            return librarian_meds
+    return None
 
 class EMSService:
     def __init__(self):
@@ -42,7 +56,7 @@ class EMSService:
         except Exception as ex:
             return {"status": "ERROR", "reason": str(ex)}
 
-    def process_cycle(self, voice_transcript: str = "") -> dict:
+    def process_cycle(self, voice_transcript: str = "", patient_ehr: dict = None) -> dict:
         telemetry = self.fetch_telemetry_frame()
         current_time = time.time()
 
@@ -55,6 +69,14 @@ class EMSService:
 
         treatments = self.parser.parse_transcript(voice_transcript) if voice_transcript else []
 
+        flags = []
+        lib = _medication_library()
+        if lib and patient_ehr:
+            for t in treatments:
+                res = lib.check(t.entity, patient_ehr)
+                lib.log_flags(res, str(patient_ehr.get("patient_id", "")))
+                flags.append({"drug": t.entity, "unchecked": res["unchecked"], "conflicts": res["conflicts"]})
+
         return {
             "module": "EMS",
             "timestamp": current_time,
@@ -64,6 +86,7 @@ class EMSService:
                 {"zone": a.zone_name, "type": a.anomaly_type, "delta_c": a.delta_temp_celsius}
                 for a in alerts
             ],
+            "medication_flags": flags,
             "treatments": [
                 {"item": t.entity, "dose": f"{t.dosage} {t.unit}", "route": t.route}
                 for t in treatments

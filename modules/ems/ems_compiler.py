@@ -10,7 +10,7 @@ import os
 from datetime import datetime
 
 # Path points to root-level or local registry storage
-EMS_DB = "../../ems_success_registry.json"
+EMS_DB = os.environ.get("EMS_REGISTRY", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ems_success_registry.json"))
 LOCAL_EMS_DB = "ems_success_registry.json"
 OUTPUT_REPORT = "EMS_Clinical_Impact_Report.md"
 
@@ -27,7 +27,7 @@ def compile_ems_clinical_report():
 ## Executive Hospital Briefing & Pre-Hospital Safety Report
 
 ### Operational Overview
-The TFML EMS module provides real-time, hands-free clinical decision support for paramedics. By leveraging offline-capable SMART-on-FHIR queries against hospital records, the system intercepts fatal medication contraindications (e.g., Nitroglycerin combined with Sildenafil) before administration in the field[span_1](start_span)[span_1](end_span).
+The TFML EMS module provides real-time, hands-free clinical decision support for paramedics. By leveraging offline-capable SMART-on-FHIR queries against hospital records, the system intercepts fatal medication contraindications (e.g., Nitroglycerin combined with Sildenafil) before administration in the field.
 
 ---
 
@@ -39,20 +39,20 @@ The TFML EMS module provides real-time, hands-free clinical decision support for
     if successes:
         for ems in successes:
             report_content += f"""
-- **Response ID {ems.get('ems_response_id')}** -> **{ems.get('hospital_destination')}**[span_2](start_span)[span_2](end_span)
-  - **Clinical Intervention:** {ems.get('clinical_intervention')}[span_3](start_span)[span_3](end_span)
-  - **System Action:** {ems.get('system_action')}[span_4](start_span)[span_4](end_span)
-  - **Hospital Finalization:** {ems.get('hospital_finalization_status')}[span_5](start_span)[span_5](end_span)
-  - **Clinical Impact:** {ems.get('clinical_impact')}[span_6](start_span)[span_6](end_span)
-  - **Compliance Status:** Ephemeral PHI Purged (HIPAA Compliant)[span_7](start_span)[span_7](end_span)
+- **Response ID {ems.get('ems_response_id')}** -> **{ems.get('hospital_destination')}**
+  - **Clinical Intervention:** {ems.get('clinical_intervention')}
+  - **System Action:** {ems.get('system_action')}
+  - **Hospital Finalization:** {ems.get('hospital_finalization_status')}
+  - **Clinical Impact:** {ems.get('clinical_impact')}
+  - **Compliance Status:** Ephemeral PHI Purged (HIPAA Compliant)
 """
     else:
-        report_content += "\n*No EMS clinical success logs recorded in the registry yet.*[span_8](start_span)[span_8](end_span)\n"
+        report_content += "\n*No EMS clinical success logs recorded in the registry yet.*\n"
 
     report_content += f"""
 ---
 *Compiled on: {datetime.utcnow().isoformat()} UTC*  
-*Technical Architecture & Repository:* [Trust-Main EMS Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Fems)[span_9](start_span)[span_9](end_span)
+*Technical Architecture & Repository:* [Trust-Main EMS Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Fems)
 """
 
     with open(OUTPUT_REPORT, "w") as f:

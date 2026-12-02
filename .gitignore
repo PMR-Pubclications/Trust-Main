@@ -69,3 +69,9 @@ asset/SQL/agencies/LegacyTrust/trust.db
 
 # Annon-Voice repo-local speech/OCR packages (rebuilt by tts/update.py)
 tts/vendor/
+
+# Bot runtime data
+/var/
+modules/Annon/data/databases/*.db
+med_library/state.json
+__pycache__/

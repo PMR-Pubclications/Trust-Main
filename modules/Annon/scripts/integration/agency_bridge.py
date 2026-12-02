@@ -5,7 +5,7 @@ import logging
 
 class AgencyBridge:
     def __init__(self, config_path="config/config.yaml"):
-        # Load agency configurations and local routing endpoints[span_1](start_span)[span_1](end_span)
+        # Load agency configurations and local routing endpoints
         self.endpoints = {
             "POLICE": "http://localhost:5001/api/police/receive",
             "FIRE": "http://localhost:5002/api/fire/receive",
@@ -15,7 +15,7 @@ class AgencyBridge:
         }
 
     def push_report(self, target_agency: str, report_payload: dict) -> bool:
-        """Pushes structured forensic or medical reports directly to agency modules[span_2](start_span)[span_2](end_span)."""
+        """Pushes structured forensic or medical reports directly to agency modules."""
         agency = target_agency.upper()
         if agency not in self.endpoints:
             logging.error(f"Unknown target agency: {agency}")
@@ -49,7 +49,7 @@ class AgencyBridge:
             return {"error": str(e)}
 
     def broadcast_hazmat_or_alert(self, alert_data: dict):
-        """Broadcasts critical real-time alerts across all responder interfaces[span_3](start_span)[span_3](end_span)."""
+        """Broadcasts critical real-time alerts across all responder interfaces."""
         for agency, endpoint in self.endpoints.items():
             try:
                 alert_url = endpoint.replace("/receive", "/alert")

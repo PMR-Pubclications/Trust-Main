@@ -99,3 +99,36 @@ class LanguagePackages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MedicationTests(unittest.TestCase):
+    def setUp(self):
+        import librarian_meds
+        self.m = librarian_meds
+        self.m.FLAG_LOG = Path(tempfile.mkdtemp()) / "flags.jsonl"
+
+    def test_brand_alias_and_class_conflict_blocks(self):
+        r = self.m.check("Nitroglycerin", {"active_medications": ["Viagra 50mg"]})
+        self.assertTrue(self.m.blocking(r))
+        c = r["conflicts"][0]
+        self.assertEqual(c["severity"], "CRITICAL")
+        self.assertTrue(c["ems"] and c["patient"] and c["ems"] != c["patient"])
+
+    def test_allergy_group_and_unknown_drug(self):
+        r = self.m.check("aspirin", {"allergies": ["Salicylates"]})
+        self.assertEqual(r["conflicts"][0]["kind"], "ALLERGY")
+        u = self.m.check("zzzmycin", {})
+        self.assertTrue(u["unchecked"])
+
+    def test_clear_and_library_valid(self):
+        self.assertFalse(self.m.check("epinephrine", {"active_medications": ["Lisinopril 10mg"]})["conflicts"])
+        self.assertEqual(self.m.validate(), [])
+
+    def test_ems_gate_uses_library(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("gate", ROOT / "modules/Annon/scripts/utils/ems_medication_checker.py")
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        gate._speak = lambda phrase: None
+        self.assertFalse(gate.verify_and_authorize_medication("morphine", {"active_medications": ["Xanax"]}))
+        self.assertTrue(gate.verify_and_authorize_medication("epinephrine", {"active_medications": []}))

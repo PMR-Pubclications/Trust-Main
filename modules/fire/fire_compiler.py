@@ -27,7 +27,7 @@ def compile_fire_tactical_report():
 ## Executive Briefing & Structural Safety Report
 
 ### Operational Overview
-The TFML Fire module equips firefighters and technical rescue teams with heavy PPE-compatible voice controls, real-time thermal boundary layer dynamic tracking for flashover prevention, toxic gas parsing (CO, HCN, LEL%), and hazmat placard OCR scanning in zero-visibility smoke environments[span_1](start_span)[span_1](end_span).
+The TFML Fire module equips firefighters and technical rescue teams with heavy PPE-compatible voice controls, real-time thermal boundary layer dynamic tracking for flashover prevention, toxic gas parsing (CO, HCN, LEL%), and hazmat placard OCR scanning in zero-visibility smoke environments.
 
 ---
 
@@ -39,19 +39,19 @@ The TFML Fire module equips firefighters and technical rescue teams with heavy P
     if successes:
         for fire in successes:
             report_content += f"""
-- **Incident ID {fire.get('incident_id')}** -> **{fire.get('scene_location')}**[span_2](start_span)[span_2](end_span)
-  - **Tactical Operation:** {fire.get('operation_type')}[span_3](start_span)[span_3](end_span)
-  - **System Action:** {fire.get('system_action')}[span_4](start_span)[span_4](end_span)
-  - **Incident Finalization:** {fire.get('incident_finalization_status')}[span_5](start_span)[span_5](end_span)
-  - **Tactical Impact:** {fire.get('tactical_impact')}[span_6](start_span)[span_6](end_span)
+- **Incident ID {fire.get('incident_id')}** -> **{fire.get('scene_location')}**
+  - **Tactical Operation:** {fire.get('operation_type')}
+  - **System Action:** {fire.get('system_action')}
+  - **Incident Finalization:** {fire.get('incident_finalization_status')}
+  - **Tactical Impact:** {fire.get('tactical_impact')}
 """
     else:
-        report_content += "\n*No Fire tactical success logs recorded in the registry yet.*[span_7](start_span)[span_7](end_span)\n"
+        report_content += "\n*No Fire tactical success logs recorded in the registry yet.*\n"
 
     report_content += f"""
 ---
 *Compiled on: {datetime.utcnow().isoformat()} UTC*  
-*Technical Architecture & Repository:* [Trust-Main Fire Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Ffire)[span_8](start_span)[span_8](end_span)
+*Technical Architecture & Repository:* [Trust-Main Fire Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Ffire)
 """
 
     with open(OUTPUT_REPORT, "w") as f:
