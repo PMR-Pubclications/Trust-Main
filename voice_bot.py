@@ -20,7 +20,7 @@ from security_bot import clone, git, list_repos, run
 BOT_NAME = "Annon-Voice"
 BOT_EMAIL = "annon-voice@users.noreply.github.com"
 ROOT_DIR = Path(__file__).resolve().parent
-UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json", "sensor_status.py"]
+UNIVERSAL_FILES = ["voice_universal.py", "voice_vocabulary.json", "sensor_status.py", "voice_reader.py"]
 ENGINE_REPO = "AudioVideoEngine-CPP"
 ENGINE_COMPONENTS = {
     "microphone input": "src/audio_input_driver.hpp",
@@ -62,6 +62,16 @@ def vocabulary_problems(vocab: Dict[str, Any], root: Path = ROOT_DIR) -> List[st
             if len(argv) < 2 or not (root / argv[1]).exists():
                 problems.append(f"[VOCAB] {intent['id']} runs missing file {argv[1] if len(argv) > 1 else '(no argv)'}")
     return problems
+
+
+def reader_problems() -> List[str]:
+    """The reader needs OCR and a speech engine; report what is missing."""
+    out = []
+    if not shutil.which("tesseract"):
+        out.append("[READER] tesseract not installed: on-screen text cannot be recognised (apt install tesseract-ocr)")
+    if not any(shutil.which(t) for t in ("espeak-ng", "espeak", "spd-say", "say")) and sys.platform != "win32":
+        out.append("[READER] no speech engine installed (apt install espeak-ng)")
+    return out
 
 
 def selftest() -> List[str]:
@@ -141,7 +151,7 @@ def for_each_repo(owner: str):
 
 
 def cmd_audit(owner: str) -> int:
-    problems = vocabulary_problems(load_vocab()) + selftest()
+    problems = vocabulary_problems(load_vocab()) + selftest() + reader_problems()
     problems = [f"[Trust-Main] {p}" for p in problems]
     for r, dest, ok in for_each_repo(owner):
         if not ok:
