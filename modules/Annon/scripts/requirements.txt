@@ -1,0 +1,7 @@
+requests
+numpy
+scipy
+trimesh
+SpeechRecognition
+PyAudio
+pytest
