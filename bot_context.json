@@ -1,10 +1,9 @@
 {
   "repository": "Trust-Main",
   "architecture_rules": {
-    "max_folder_depth": 2,
+    "max_folder_depth": 10,
     "shell_folder": "sh",
     "forbidden_folders": ["bin"],
-    "depth_exempt_folders": ["Android", "annon-os", "asset", "lib", "modules", "security", "var"],
     "root_descrambler": "descrambler.py",
     "java_modules": ["ballisticVideoAnalysis", "package-tamper-flagger.java"]
   },

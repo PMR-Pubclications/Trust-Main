@@ -22,7 +22,6 @@ def scan_folder_rules(context: Dict[str, Any]) -> List[str]:
     rules = context.get("architecture_rules", {})
     max_depth = rules.get("max_folder_depth", 2)
     forbidden = set(rules.get("forbidden_folders", []))
-    exempt = set(rules.get("depth_exempt_folders", []))
 
     for dirpath, dirnames, _ in os.walk(ROOT_DIR):
         rel = Path(dirpath).relative_to(ROOT_DIR)
@@ -34,9 +33,6 @@ def scan_folder_rules(context: Dict[str, Any]) -> List[str]:
         for part in parts:
             if part in forbidden:
                 issues.append(f"[RULE CONFLICT] Forbidden directory '{part}' found at '{rel}'.")
-
-        if parts and parts[0] in exempt:
-            continue
 
         if len(parts) > max_depth:
             issues.append(
