@@ -239,6 +239,11 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
 
 
+def commit(repo: Path, message: str) -> subprocess.CompletedProcess:
+    return git(repo, "-c", "user.name=engineering-bot", "-c", "user.email=engineering-bot@users.noreply.github.com",
+               "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
+
+
 def fix_repo(context: Dict[str, Any], repo: Path, full: str) -> List[str]:
     """Apply safe fixes in a cloned repo, commit them. Returns list of fix descriptions."""
     done: List[str] = []
@@ -296,7 +301,7 @@ def fix_unusable_paths(repo: Path) -> List[str]:
                 git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{clean}")
             done.append(f"renamed unusable path -> '{clean}'")
     if done:
-        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "engineering-bot: fix unusable file path"], capture_output=True)
+        commit(repo, "engineering-bot: fix unusable file path")
     return done
 
 
@@ -319,8 +324,9 @@ def fix_all_repos(context: Dict[str, Any], owner: str, push: bool = True) -> Lis
             fixes += fix_repo(context, dest, full)
             if not fixes:
                 continue
-            git(dest, "-c", "user.name=engineering-bot", "-c", "user.email=engineering-bot@users.noreply.github.com",
-                "commit", "-q", "-m", "engineering-bot: auto-fix\n\n" + "\n".join(fixes))
+            if commit(dest, "engineering-bot: auto-fix\n\n" + "\n".join(fixes)).returncode not in (0, 1):
+                log.append(f"[{full}] commit failed")
+                continue
             branch = (r.get("defaultBranchRef") or {}).get("name", "main")
             status = "committed"
             if push:
