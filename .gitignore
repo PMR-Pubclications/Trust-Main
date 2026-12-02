@@ -66,3 +66,9 @@ dist
 build
 .DS_Store
 asset/SQL/agencies/LegacyTrust/trust.db
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
