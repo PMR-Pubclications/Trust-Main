@@ -2,7 +2,7 @@
 git init
 
 # Link your local folder to your GitHub repository remote
-git remote add origin https://github.com/Tole1775/Trust.git
+git remote add origin https://github.com/PMR-Pubclications/Trust-Main.git
 
 # Stage all your files (including your security/scripts/opensea.sh and Python scripts)
 git add .

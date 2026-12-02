@@ -5,7 +5,9 @@
 const path = require('path');
 const { spawn, exec } = require('child_process');
 
-const binPath = path.join(__dirname, 'asset', 'cpp', 'AudioVideoEngine-CPP', 'build', 'av_engine');
+// AudioVideoEngine-CPP builds `audio_video_engine`; override the location with AV_ENGINE_BIN
+const binPath = process.env.AV_ENGINE_BIN ||
+    path.join(__dirname, 'vendor', 'AudioVideoEngine-CPP', 'build', 'audio_video_engine');
 const SCRIPT_PATH = path.join(__dirname, 'asset', 'py', 'legacyTrust-AI', 'main.py');
 
 // Spawns the live binary directly

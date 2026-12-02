@@ -13,8 +13,9 @@ echo "[INFO] Building firstResponder module at: $SCRIPT_DIR"
 mkdir -p vendor
 VENDOR_ENGINE="$SCRIPT_DIR/vendor/AudioVideoEngine-CPP"
 
-if [ ! -d "$VENDOR_ENGINE" ]; then
+if [ ! -f "$VENDOR_ENGINE/CMakeLists.txt" ]; then
     echo "[INFO] Cloning AudioVideoEngine-CPP into $VENDOR_ENGINE..."
+    rm -rf "$VENDOR_ENGINE"
     git clone https://github.com/PMR-Pubclications/AudioVideoEngine-CPP.git "$VENDOR_ENGINE"
 fi
 

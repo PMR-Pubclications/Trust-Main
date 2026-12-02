@@ -66,7 +66,8 @@ mkdir -p vendor
 
 # Clone AudioVideoEngine-CPP locally into vendor/ if missing
 VENDOR_ENGINE_DIR="$PROJECT_ROOT/vendor/AudioVideoEngine-CPP"
-if [ ! -d "$VENDOR_ENGINE_DIR" ]; then
+if [ ! -f "$VENDOR_ENGINE_DIR/CMakeLists.txt" ]; then
+    rm -rf "$VENDOR_ENGINE_DIR"
     log_info "Cloning AudioVideoEngine-CPP into vendor directory..."
     git clone https://github.com/PMR-Pubclications/AudioVideoEngine-CPP.git "$VENDOR_ENGINE_DIR"
 else
