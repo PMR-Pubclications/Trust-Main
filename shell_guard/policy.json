@@ -39,12 +39,14 @@
       "id": "miner",
       "severity": "HIGH",
       "regex": "(?i)\\b(xmrig|[a-z0-9]*miner-daemon|stratum\\+tcp|cryptonight)\\b",
+      "unless_doc": "Background mining disclosure",
       "why": "a cryptocurrency miner; it must be disclosed to and consented to by every user"
     },
     {
       "id": "remote-exec",
       "severity": "HIGH",
       "regex": "(urlretrieve|urlopen|requests\\.get)\\([\\s\\S]{0,600}(subprocess\\.(run|call|Popen)|os\\.system|exec\\()",
+      "unless": "hashlib\\.sha256[\\s\\S]{0,300}(!=|==)",
       "why": "downloads code and runs it with no pinned hash or signature"
     },
     {

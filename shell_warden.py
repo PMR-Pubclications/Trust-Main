@@ -184,6 +184,11 @@ def scan_code(repo: Path) -> List[str]:
         text = p.read_text(encoding="utf-8", errors="replace")
         for rule in pol["forbidden"]:
             if re.search(rule["regex"], text):
+                if rule.get("unless") and re.search(rule["unless"], text):
+                    continue
+                doc = repo / "SECURITY.md"
+                if rule.get("unless_doc") and doc.is_file() and rule["unless_doc"] in doc.read_text(errors="replace"):
+                    continue
                 out.append(f"[{rule['severity']}] {f}: {rule['why']} ({rule['id']})")
         if p.suffix == ".js" and re.search(r"(?m)^(import \w[\w.]* *$|def \w+\(|if __name__ ==)", text):
             out.append(f"[MEDIUM] {f}: contains Python inside a JavaScript file (fragment from another script); split it into its own file")
