@@ -1,0 +1,8 @@
+{
+  "voice": {
+    "commands": {
+      "secure_device": "bloquear unidad",
+      "save_evidence": "guardar evidencia"
+    }
+  }
+}

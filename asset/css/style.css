@@ -1,0 +1,137 @@
+/* ==========================================
+   THEME SETUP USING CSS VARIABLES
+   ========================================== */
+
+:root {
+    --bg-main: #f8fafc;
+    --sidebar-bg: #1e293b;
+    --text-primary: #0f172a;
+    --text-muted: #64748b;
+    --accent-color: #2563eb;
+    --badge-bg: #3b82f6;
+    --badge-text: #ffffff;
+    --font-main: system-ui, -apple-system, sans-serif;
+}
+
+/* ==========================================
+   1980s RETRO GREEN TERMINAL THEME (MUNICIPAL ADMIN)
+   ========================================== */
+body.theme-admin {
+    --bg-main: #000000;              /* Pitch black background */
+    --sidebar-bg: #050505;          /* Deep black sidebar */
+    --text-primary: #00ff66;        /* Bright CRT phosphor green */
+    --text-muted: #009933;          /* Dimmer phosphor green */
+    --accent-color: #33ff33;        /* Glowing green highlight */
+    --badge-bg: #002200;            /* Dark green badge fill */
+    --badge-text: #00ff66;          /* Bright green badge text */
+    --font-main: 'Courier New', Courier, 'Fira Code', monospace; /* 80s Monospace font */
+}
+
+/* --- First Responder Credentials Theme (High-Contrast Tactical) --- */
+body.theme-responder {
+    --bg-main: #18181b;
+    --sidebar-bg: #09090b;
+    --text-primary: #ffffff;
+    --text-muted: #a1a1aa;
+    --accent-color: #ef4444;
+    --badge-bg: #dc2626;
+    --badge-text: #ffffff;
+    --font-main: system-ui, -apple-system, sans-serif;
+}
+
+/* --- Standard User Theme --- */
+body.theme-standard {
+    --bg-main: #0f172a;
+    --sidebar-bg: #1e293b;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent-color: #38bdf8;
+    --badge-bg: #0284c7;
+    --badge-text: #ffffff;
+    --font-main: system-ui, -apple-system, sans-serif;
+}
+
+/* ==========================================
+   BASE & COMPONENT STYLING
+   ========================================== */
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body.theme-admin .sidebar {
+    border-right: 2px solid var(--text-muted);
+}
+
+.sidebar {
+    background-color: var(--sidebar-bg);
+    color: var(--text-primary);
+    padding: 1rem;
+    min-height: 100vh;
+}
+
+.os-clock {
+    font-family: var(--font-main);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.version-badge {
+    background-color: var(--badge-bg);
+    color: var(--badge-text);
+    border: 1px solid var(--text-primary);
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    font-size: 0.75rem;
+}
+
+.nav-link {
+    color: var(--text-primary);
+    text-decoration: none;
+    display: block;
+    padding: 0.4rem 0;
+}
+
+.nav-link.active {
+    color: var(--accent-color);
+    font-weight: bold;
+    text-shadow: 0 0 5px var(--accent-color);
+}
+
+input, select, textarea, button {
+    background-color: var(--sidebar-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--text-muted);
+    font-family: var(--font-main);
+    padding: 0.5rem;
+    border-radius: 2px;
+}
+
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 4px var(--accent-color);
+}
+
+button {
+    cursor: pointer;
+    background-color: var(--badge-bg);
+    color: var(--badge-text);
+    font-weight: bold;
+    border: 1px solid var(--text-primary);
+    transition: all 0.2s;
+}
+
+button:hover {
+    background-color: var(--accent-color);
+    color: #000000;
+    box-shadow: 0 0 8px var(--accent-color);
+}
