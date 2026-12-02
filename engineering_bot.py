@@ -122,7 +122,7 @@ def build_assistant_brief(context: Dict[str, Any], question: str) -> str:
     wf_lines = check_workflows(context)
 
     lines = [
-        "=== TRUST-MAIN ENGINEERING ASSISTANT CONTEXT ===",
+        "=== ANNON ENGINEER 1 - TRUST-MAIN CONTEXT ===",
         f"Repository: {context.get('repository')}",
         "Standing Decisions:",
     ]
@@ -240,7 +240,7 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def commit(repo: Path, message: str) -> subprocess.CompletedProcess:
-    return git(repo, "-c", "user.name=engineering-bot", "-c", "user.email=engineering-bot@users.noreply.github.com",
+    return git(repo, "-c", "user.name=Annon Engineer 1", "-c", "user.email=annon-engineer-1@users.noreply.github.com",
                "-c", "commit.gpgsign=false", "commit", "-q", "-m", message)
 
 
@@ -301,7 +301,7 @@ def fix_unusable_paths(repo: Path) -> List[str]:
                 git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{clean}")
             done.append(f"renamed unusable path -> '{clean}'")
     if done:
-        commit(repo, "engineering-bot: fix unusable file path")
+        commit(repo, "Annon Engineer 1: fix unusable file path")
     return done
 
 
@@ -324,7 +324,7 @@ def fix_all_repos(context: Dict[str, Any], owner: str, push: bool = True) -> Lis
             fixes += fix_repo(context, dest, full)
             if not fixes:
                 continue
-            if commit(dest, "engineering-bot: auto-fix\n\n" + "\n".join(fixes)).returncode not in (0, 1):
+            if commit(dest, "Annon Engineer 1: auto-fix\n\n" + "\n".join(fixes)).returncode not in (0, 1):
                 log.append(f"[{full}] commit failed")
                 continue
             branch = (r.get("defaultBranchRef") or {}).get("name", "main")
