@@ -1,5 +1,7 @@
 import os
+import sys
 import logging
+from pathlib import Path
 from typing import Dict, List, Any, Optional
 from datetime import datetime
 
@@ -14,7 +16,14 @@ from plaid.model.transfer_type import TransferType
 from plaid.model.ach_class import ACHClass
 from plaid.model.transfer_user_in_request import TransferUserInRequest
 
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from descrambler import descramble
+
 logger = logging.getLogger("TrustPlatform.Plaid")
+
 
 class PlaidTrustWrapper:
     """Core wrapper for trust bank accounts, liquidity monitoring, and ACH transfer execution."""
@@ -23,7 +32,11 @@ class PlaidTrustWrapper:
         host = plaid.Environment.Sandbox if env.lower() == "sandbox" else plaid.Environment.Production
         configuration = plaid.Configuration(
             host=host,
-            api_key={"clientId": client_id, "secret": secret, "plaidVersion": "2020-09-14"}
+            api_key={
+                "clientId": descramble(client_id),
+                "secret": descramble(secret),
+                "plaidVersion": "2020-09-14",
+            },
         )
         api_client = plaid.ApiClient(configuration)
         self.client = plaid_api.PlaidApi(api_client)
@@ -42,7 +55,7 @@ class PlaidTrustWrapper:
                     "subtype": str(acc.subtype),
                     "available_balance": float(acc.balances.available or 0.0),
                     "current_balance": float(acc.balances.current or 0.0),
-                    "currency": acc.balances.iso_currency_code
+                    "currency": acc.balances.iso_currency_code,
                 })
             return accounts_data
         except plaid.ApiException as e:
@@ -54,7 +67,7 @@ class PlaidTrustWrapper:
         try:
             request = TransactionsSyncRequest(
                 access_token=access_token,
-                cursor=cursor or ""
+                cursor=cursor or "",
             )
             response = self.client.transactions_sync(request)
             return {
@@ -62,7 +75,7 @@ class PlaidTrustWrapper:
                 "modified": [t.to_dict() for t in response.modified],
                 "removed": [t.to_dict() for t in response.removed],
                 "next_cursor": response.next_cursor,
-                "has_more": response.has_more
+                "has_more": response.has_more,
             }
         except plaid.ApiException as e:
             logger.error(f"Plaid Transaction Sync Error: {e}")
