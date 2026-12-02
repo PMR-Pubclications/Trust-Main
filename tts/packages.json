@@ -1,5 +1,6 @@
 {
-  "python": ["pillow", "pytesseract", "mss", "SpeechRecognition"],
+  "python": ["pillow", "pytesseract", "mss", "SpeechRecognition", "langdetect"],
+  "python_optional": ["faster-whisper"],
   "linux": {
     "apt": ["espeak-ng", "espeak-ng-data", "libespeak-ng1", "tesseract-ocr", "tesseract-ocr-eng", "scrot", "xclip"],
     "binaries": ["espeak-ng", "tesseract", "scrot", "xclip"]

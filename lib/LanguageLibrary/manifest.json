@@ -1,0 +1,15 @@
+{
+  "default": "en",
+  "locales": {
+    "en": {
+      "keys": 2,
+      "coverage": 1.0,
+      "sha256": "8be67a2eff2df16d6687b9b1d16ab499b2b8f4d0ed1e36afaceb575abd886c52"
+    },
+    "es": {
+      "keys": 2,
+      "coverage": 1.0,
+      "sha256": "d1b0d5f8b469c36106d5da2a7dc9d6d36690bef4e43a97d48b39055b6cefee07"
+    }
+  }
+}

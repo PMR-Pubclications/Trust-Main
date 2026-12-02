@@ -2,3 +2,4 @@ pillow
 pytesseract
 mss
 SpeechRecognition
+langdetect

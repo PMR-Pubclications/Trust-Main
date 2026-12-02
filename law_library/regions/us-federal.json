@@ -1,0 +1,38 @@
+{
+  "region": "us-federal",
+  "name": "United States (federal)",
+  "parent": null,
+  "authorities": [
+    {"id": "us-const-4a", "citation": "U.S. Const. amend. IV", "title": "Fourth Amendment", "url": "https://www.law.cornell.edu/constitution/fourth_amendment", "topic": "search-seizure", "max_age_days": 30},
+    {"id": "us-const-5a", "citation": "U.S. Const. amend. V", "title": "Fifth Amendment", "url": "https://www.law.cornell.edu/constitution/fifth_amendment", "topic": "interrogation", "max_age_days": 30},
+    {"id": "usc-18-242", "citation": "18 U.S.C. § 242", "title": "Deprivation of rights under color of law", "url": "https://www.law.cornell.edu/uscode/text/18/242", "topic": "color-of-law", "max_age_days": 30},
+    {"id": "usc-42-2000d", "citation": "42 U.S.C. § 2000d", "title": "Title VI, nondiscrimination in federally assisted programs", "url": "https://www.law.cornell.edu/uscode/text/42/2000d", "topic": "language-access", "max_age_days": 30}
+  ],
+  "cases": [
+    {"citation": "Payton v. New York, 445 U.S. 573 (1980)", "topic": "home-entry"},
+    {"citation": "Wilson v. Arkansas, 514 U.S. 927 (1995)", "topic": "knock-and-announce"},
+    {"citation": "Miranda v. Arizona, 384 U.S. 436 (1966)", "topic": "interrogation"}
+  ],
+  "rules": [
+    {"id": "fed-home-entry", "authority": "us-const-4a", "topic": "home-entry", "severity": "CRITICAL", "reviewed": false,
+     "summary": "Entering a home needs a warrant or a recognised exigency (Payton v. New York).",
+     "when": {"action": "entry_home"},
+     "require_any": [{"warrant": true}, {"exigent": true}]},
+    {"id": "fed-knock-announce", "authority": "us-const-4a", "topic": "knock-and-announce", "severity": "HIGH", "reviewed": false,
+     "summary": "Officers executing a warrant announce themselves unless a no-knock entry is justified (Wilson v. Arkansas).",
+     "when": {"action": "entry_home", "warrant": true},
+     "require_any": [{"announced": true}, {"no_knock_justified": true}]},
+    {"id": "fed-miranda", "authority": "us-const-5a", "topic": "interrogation", "severity": "CRITICAL", "reviewed": false,
+     "summary": "Custodial interrogation requires Miranda warnings first (Miranda v. Arizona).",
+     "when": {"action": "interrogation", "custodial": true},
+     "require": {"miranda_given": true}},
+    {"id": "fed-language-access", "authority": "usc-42-2000d", "topic": "language-access", "severity": "HIGH", "reviewed": false,
+     "summary": "Agencies receiving federal funds give limited-English speakers meaningful access, in practice an interpreter.",
+     "when": {"subject_limited_english": true, "action": ["interrogation", "detention", "search", "entry_home"]},
+     "require": {"interpreter_offered": true}},
+    {"id": "trust-recording-continuity", "authority": "policy", "topic": "recording", "severity": "HIGH", "reviewed": true,
+     "summary": "Trust policy: cameras stay on during entries, interrogations, detentions and searches.",
+     "when": {"action": ["entry_home", "interrogation", "detention", "search"]},
+     "require": {"camera_on": true}}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "region": "us-wa",
+  "name": "Washington State",
+  "parent": "us-federal",
+  "authorities": [
+    {"id": "wa-const-1-7", "citation": "Wash. Const. art. I, § 7", "title": "Invasion of private affairs or home", "url": "https://leg.wa.gov/state-laws-and-rules/washington-state-constitution/", "topic": "search-seizure", "max_age_days": 30},
+    {"id": "rcw-2-43", "citation": "RCW 2.43", "title": "Interpreters for non-English-speaking persons", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=2.43", "topic": "language-access", "max_age_days": 30},
+    {"id": "rcw-9-73-090", "citation": "RCW 9.73.090", "title": "Recording by law enforcement", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=9.73.090", "topic": "recording", "max_age_days": 30},
+    {"id": "rcw-10-109", "citation": "RCW 10.109", "title": "Body worn cameras", "url": "https://app.leg.wa.gov/RCW/default.aspx?cite=10.109", "topic": "recording", "max_age_days": 30}
+  ],
+  "cases": [],
+  "rules": [
+    {"id": "wa-home-entry", "authority": "wa-const-1-7", "topic": "home-entry", "severity": "CRITICAL", "reviewed": false,
+     "summary": "Washington requires authority of law to enter a home (art. I, § 7), at least as protective as the federal rule.",
+     "when": {"action": "entry_home"},
+     "require_any": [{"warrant": true}, {"exigent": true}]}
+  ]
+}

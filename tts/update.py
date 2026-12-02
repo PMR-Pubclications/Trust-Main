@@ -38,6 +38,12 @@ def update_python() -> None:
     sh(sys.executable, "-m", "pip", "install", "--upgrade", "--quiet", "--target", str(PYDIR), *MANIFEST["python"])
 
 
+    for pkg in MANIFEST.get("python_optional", []):
+        r = sh(sys.executable, "-m", "pip", "install", "--upgrade", "--quiet", "--target", str(PYDIR), pkg, check=False)
+        if r.returncode != 0:
+            print(f"optional package {pkg} could not be installed (continuing)")
+
+
 def python_versions() -> Dict[str, str]:
     r = sh(sys.executable, "-m", "pip", "list", "--path", str(PYDIR), "--format", "json", check=False)
     try:
