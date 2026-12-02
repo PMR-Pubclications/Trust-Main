@@ -22,12 +22,12 @@ jobs:
   librarian:
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+      GH_TOKEN: ${{ github.token }}
       APPROVE: ${{ github.event.inputs.approve_region }}
     steps:
       - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.BOT_TOKEN || github.token }}
+          token: ${{ github.token }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
