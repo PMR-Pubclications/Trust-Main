@@ -58,9 +58,12 @@ class PlaidTrustWrapper:
             )
             response = self.client.transactions_sync(request)
             return {
-                "added":Below is the core unified Python wrapper integrating Plaid (bank monitoring and transaction ingestion) and Alpaca (treasury execution and order placement) into the trust management platform.
-
-### Dependencies
-
-```bash
-pip install plaid-python alpaca-py pydantic
+                "added": [t.to_dict() for t in response.added],
+                "modified": [t.to_dict() for t in response.modified],
+                "removed": [t.to_dict() for t in response.removed],
+                "next_cursor": response.next_cursor,
+                "has_more": response.has_more
+            }
+        except plaid.ApiException as e:
+            logger.error(f"Plaid Transaction Sync Error: {e}")
+            raise RuntimeError(f"Plaid API Error: {e.body}")

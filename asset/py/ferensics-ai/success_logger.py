@@ -42,7 +42,7 @@ class TFMLCourtCaseRegistry:
             "module_type": module_type,
             "initial_human_assumption": assumption,
             "ground_truth_evidence": ground_truth,
-            "judicial_outcome": judicial_outcome, // e.g., "Conviction Secured" or "Exoneration / Dismissed"
+            "judicial_outcome": judicial_outcome,  # e.g., "Conviction Secured" or "Exoneration / Dismissed"
             "municipal_impact": impact,
             "court_admissibility_verified": True,
             "da_discovery_receipt_hash": receipt_hash,

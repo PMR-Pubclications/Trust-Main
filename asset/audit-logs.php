@@ -14,7 +14,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 // 1. Strict Security Guard (Handled before any output so AJAX returns clean data)
-if (!isset($_SESSION['user']) \vert{}\vert{} ($_SESSION['user']['role'] ?? '') !== 'TRUST_ADMIN') {
+if (!isset($_SESSION['user']) || ($_SESSION['user']['role'] ?? '') !== 'TRUST_ADMIN') {
     if (isset($_GET['ajax'])) {
         http_response_code(403);
         echo 'UNAUTHORIZED_ACCESS';

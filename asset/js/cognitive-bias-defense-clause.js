@@ -11,7 +11,7 @@ const courtReportGenerator = {
     compileCourtReport(caseNumber, offenseType, spatialTrailData) {
         const reportId = `REP_${Date.now()}`;
         const generationTimestamp = new Date().toISOString();
-        const operatorName = document.getElementById('lbl-operator') ? document.getElementById('lbl-operator'].innerText : 'Anatolie Anatoliciva';
+        const operatorName = document.getElementById('lbl-operator') ? document.getElementById('lbl-operator').innerText : 'Anatolie Anatoliciva';
 
         const courtAdmissibleReport = {
             document_header: {
