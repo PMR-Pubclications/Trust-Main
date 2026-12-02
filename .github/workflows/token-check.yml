@@ -1,5 +1,8 @@
 name: token-check
-on: workflow_dispatch
+on:
+  push:
+    paths:
+      - ".github/workflows/token-check.yml"
 permissions:
   contents: read
 jobs:
