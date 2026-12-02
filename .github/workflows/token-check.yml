@@ -1,0 +1,14 @@
+name: token-check
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+    steps:
+      - run: |
+          [ -n "$GH_TOKEN" ] || { echo "BOT_TOKEN is empty or not visible to this repo"; exit 0; }
+          gh api -i user 2>&1 | grep -iE "^HTTP|x-oauth-scopes|x-github-sso|github-authentication-token-expiration" || true
+          for r in Trust-Main Trust-Shell AudioVideoEngine-CPP; do echo "$r: $(gh api repos/PMR-Pubclications/$r --jq '.permissions' 2>&1 | head -c 150)"; done
