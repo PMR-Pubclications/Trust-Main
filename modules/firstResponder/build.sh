@@ -5,6 +5,7 @@
 # ==============================================================================
 
 set -e
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echo "--------------------------------------------------"
 echo "[FIRST RESPONDER BUILD] Initializing Hardware Streaming Service Build..."

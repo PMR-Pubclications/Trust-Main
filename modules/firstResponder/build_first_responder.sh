@@ -45,27 +45,4 @@ else
     exit 1
 fi
 
-# Start firstResponder hardware service independently
-python3 modules/firstResponder/src/first_responder_daemon.py &
-
-# Start EMS AI service independently
-python3 modules/ems/ems_service.py &
-
-# Start Fire service independently
-python3 modules/fire/fire_service.py &
-
-# Start Police service independently
-python3 modules/police/police_service.py &
-
-
-mkdir -p modules/Annon/data/Raw/images modules/Annon/data/Raw/texts 
-modules/Annon/data/Raw/csv Annon/data/Processed/train
-modules/Annon/data/Processed/val 
-modules/Annon/data/Processed/test
-modules/Annon/data/Annotations/labels modules/Annon/data/Annotations/masks modules/Annon/config 
-modules/Annon/scripts/preprocessing modules/Annon/scripts/models
-modules/Annon/scripts/training
-modules/Annon/scripts/utils
-modules/Annon/scripts/deploy
-modules/Annon/notebooks Annon/models/saved_models Annon/models/checkpoints Annon/models/export/onnx Annon/logs/training_logs
-modules/Annon/logs/results/plots Annon/logs/results/reports
+echo "[SUCCESS] Build complete. Start the services with: $SCRIPT_DIR/run_services.sh"

@@ -27,7 +27,7 @@ def compile_dot_operational_report():
 ## Executive Briefing & Roadway Incident Management (RIM) Report
 
 ### Operational Overview
-The TFML DOT module equips Transportation Department Incident Response Teams (IRT) with zero-touch telemetry, roadway protection metrics, and automated structural assessment tools for high-speed freeway corridors and heavy vehicle recovery operations[span_1](start_span)[span_1](end_span).
+The TFML DOT module equips Transportation Department Incident Response Teams (IRT) with zero-touch telemetry, roadway protection metrics, and automated structural assessment tools for high-speed freeway corridors and heavy vehicle recovery operations.
 
 ---
 
@@ -39,19 +39,19 @@ The TFML DOT module equips Transportation Department Incident Response Teams (IR
     if successes:
         for dot in successes:
             report_content += f"""
-- **Incident ID {dot.get('incident_id')}** -> **{dot.get('corridor_location')}**[span_2](start_span)[span_2](end_span)
-  - **Operation Type:** {dot.get('operation_type')}[span_3](start_span)[span_3](end_span)
-  - **System Action:** {dot.get('system_action')}[span_4](start_span)[span_4](end_span)
-  - **Incident Finalization:** {dot.get('incident_finalization_status')}[span_5](start_span)[span_5](end_span)
-  - **Operational Impact:** {dot.get('operational_impact')}[span_6](start_span)[span_6](end_span)
+- **Incident ID {dot.get('incident_id')}** -> **{dot.get('corridor_location')}**
+  - **Operation Type:** {dot.get('operation_type')}
+  - **System Action:** {dot.get('system_action')}
+  - **Incident Finalization:** {dot.get('incident_finalization_status')}
+  - **Operational Impact:** {dot.get('operational_impact')}
 """
     else:
-        report_content += "\n*No DOT operational success logs recorded in the registry yet.*[span_7](start_span)[span_7](end_span)\n"
+        report_content += "\n*No DOT operational success logs recorded in the registry yet.*\n"
 
     report_content += f"""
 ---
 *Compiled on: {datetime.utcnow().isoformat()} UTC*  
-*Technical Architecture & Repository:* [Trust-Main DOT Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Fdot)[span_8](start_span)[span_8](end_span)
+*Technical Architecture & Repository:* [Trust-Main DOT Directory](https://github.com/PMR-Pubclications/Trust-Main/tree/main/modules%2Fdot)
 """
 
     with open(OUTPUT_REPORT, "w") as f:

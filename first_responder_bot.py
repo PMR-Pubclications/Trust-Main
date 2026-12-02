@@ -12,6 +12,7 @@ Scope: Trust-Main modules (ems, fire, police, firstResponder, lifeguard) and the
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import os
 import re
@@ -24,7 +25,8 @@ from typing import List
 
 BOT_NAME = "Annon-Responder"
 ROOT = Path(__file__).resolve().parent
-MODULE_DIRS = ["modules/ems", "modules/fire", "modules/police", "modules/firstResponder", "modules/lifeguard"]
+MODULE_DIRS = ["modules/ems", "modules/fire", "modules/police", "modules/firstResponder", "modules/lifeguard", "modules/dot", "modules/modules"]
+IDENTICAL_OK = {"standardizedTimecardHeader.json", ".gitkeep"}
 BRIDGE_DIRS = ["modules/Annon/dispatcher", "modules/Annon/scripts/integration", "modules/Annon/scripts/deploy", "modules/Annon/scripts/utils"]
 SERVICES = {"ems": "ems_service.py", "fire": "fire_service.py", "police": "police_service.py"}
 REQUIREMENTS = ROOT / "modules" / "requirements-responders.txt"
@@ -120,6 +122,58 @@ def config_endpoints() -> dict:
     return out
 
 
+def structure(fix: bool) -> List[str]:
+    """Redundant, misplaced and unreferenced files inside the responder directories."""
+    out: List[str] = []
+    seen: dict = {}
+    for p in files():
+        if p.name in IDENTICAL_OK or p.stat().st_size == 0:
+            continue
+        h = hashlib.sha256(p.read_bytes()).hexdigest()
+        if h in seen:
+            out.append(f"[DUPLICATE] {rel(p)} is identical to {rel(seen[h])}; keep one")
+        else:
+            seen[h] = p
+    for d in MODULE_DIRS:
+        base = ROOT / d
+        for sub in (base.rglob("*") if base.exists() else []):
+            if sub.is_dir() and "__pycache__" not in sub.parts:
+                if sub.name == sub.parent.name:
+                    out.append(f"[NESTED] {rel(sub)} repeats its parent's name; move its contents up")
+                if sub.name == "modules":
+                    out.append(f"[NESTED] {rel(sub)} is a 'modules' folder inside modules/")
+                kids = [k for k in sub.iterdir() if k.name != "__pycache__"]
+                if all(k.name == ".gitkeep" for k in kids):
+                    if fix and kids:
+                        git("rm", "-q", "-f", rel(kids[0]))
+                    elif sub.name not in ("data", "build", "vendor"):
+                        out.append(f"[EMPTY] {rel(sub)} holds no files")
+    fr = ROOT / "modules/firstResponder"
+    cmake = fr / "CMakeLists.txt"
+    if cmake.exists():
+        for src in re.findall(r"^\s+(src/[\w./]+)", cmake.read_text(encoding="utf-8"), re.M):
+            if not (fr / src).exists():
+                out.append(f"[BUILD] CMakeLists.txt lists {src} but it does not exist")
+        for cpp in (fr / "src").glob("*.cpp") if (fr / "src").exists() else []:
+            for inc in re.findall(r'#include\s+"([^"]+)"', cpp.read_text(encoding="utf-8")):
+                if not any((d / inc).exists() for d in (fr / "include", cpp.parent)) and "/" not in inc:
+                    out.append(f"[BUILD] {rel(cpp)} includes {inc} which is not in include/")
+    for sh in files({".sh"}):
+        if subprocess.run(["bash", "-n", str(sh)], capture_output=True).returncode != 0:
+            out.append(f"[SHELL] {rel(sh)} has a syntax error")
+        text = sh.read_text(encoding="utf-8")
+        for ref in set(re.findall(r"python3 \"?(?:\$\w+/)?([\w/]+\.py)", text)):
+            guarded = f'-f "{ref}"' in text
+            if not guarded and not any((b / ref).exists() for b in (sh.parent, sh.parent.parent, ROOT)):
+                out.append(f"[SHELL] {rel(sh)} runs {ref} which does not exist")
+        if sh.name == "build.sh" and "BASH_SOURCE" not in text:
+            out.append(f"[SHELL] {rel(sh)} does not cd to its own directory")
+    for d in ("ems", "fire", "police"):
+        if not (ROOT / "modules" / d / "build.sh").exists():
+            out.append(f"[BUILD] modules/{d}/build.sh is missing")
+    return out
+
+
 def audit(fix: bool = False) -> List[str]:
     problems: List[str] = []
     pending_git: List[List[str]] = []
@@ -180,6 +234,8 @@ def audit(fix: bool = False) -> List[str]:
     for args in pending_git:
         if git(*args).returncode != 0:
             os.rename(ROOT / args[1], ROOT / args[2])
+
+    problems += structure(fix)
 
     socks = socket_paths()
     if len(set(socks.values())) > 1:

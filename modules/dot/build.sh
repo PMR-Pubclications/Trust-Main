@@ -5,6 +5,7 @@
 # ==============================================================================
 
 set -e
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echo "--------------------------------------------------"
 echo "[DOT BUILD] Initializing DOT Module Build Sequence..."

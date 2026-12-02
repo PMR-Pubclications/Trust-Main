@@ -5,6 +5,7 @@
 # ==============================================================================
 
 set -e
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echo "--------------------------------------------------"
 echo "[POLICE BUILD] Initializing Police Module Build Sequence..."

@@ -3,8 +3,9 @@ name: FirstResponder C++ Native Engine & pyboson CI
 on:
   push:
     branches: [ "main", "master", "develop" ]
+    paths: [ "modules/firstResponder/**" ]
   pull_request:
-    branches: [ "main", "master", "develop" ]
+    paths: [ "modules/firstResponder/**" ]
 
 jobs:
   build-and-test:
@@ -42,25 +43,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install pybind11 numpy
 
-      # 5. Make Build Script Executable & Run Compilation Pipeline
+      # 5. Build the native engine and pyboson
       - name: Build AudioVideoEngine-CPP & pyboson
+        working-directory: modules/firstResponder
         run: |
-          if [ -d "firstResponder" ]; then
-            cd firstResponder
-            chmod +x build_first_responder.sh
-            ./build_first_responder.sh
-          else
-            chmod +x build_first_responder.sh
-            ./build_first_responder.sh
-          fi
+          chmod +x build_first_responder.sh
+          ./build_first_responder.sh
 
-      # 6. Execute Native Python Unit Tests
+      # 6. Execute native Python unit tests
       - name: Run pyboson Matrix Extraction Unit Tests
-        run: |
-          if [ -d "firstResponder/python" ]; then
-            cd firstResponder/python
-            python3 test_pyboson.py
-          else
-            cd python
-            python3 test_pyboson.py
-          fi
+        working-directory: modules/firstResponder/python
+        run: python3 test_pyboson.py
