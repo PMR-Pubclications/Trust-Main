@@ -1,5 +1,13 @@
-import speech_recognition as sr
+import io
+import os
 import sys
+import tempfile
+import time
+
+import speech_recognition as sr
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from utils.mic_bridge import open_native_mic
 
 class SpeechListener:
     """
@@ -18,6 +26,10 @@ class SpeechListener:
         Captures audio from the default microphone and converts it to text.
         Returns transcribed string or empty string on failure/silence.
         """
+        audio = self._capture_native(phrase_time_limit=15)
+        if audio is not None:
+            return self._transcribe(audio)
+
         with sr.Microphone() as source:
             print("\n[VOICE INTERFACE] Adjusting for ambient noise...")
             self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
@@ -41,3 +53,29 @@ class SpeechListener:
             except sr.RequestError as e:
                 print(f"[VOICE INTERFACE] STT Service Error: {e}")
                 return ""
+
+    def _capture_native(self, phrase_time_limit: int):
+        """Records a fixed window via the AudioVideoEngine-CPP driver; None if unavailable."""
+        mic = open_native_mic(sample_rate=16000)
+        if mic is None:
+            return None
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "capture.wav")
+            if not mic.start(path):
+                return None
+            print("[VOICE INTERFACE] Listening via native audio engine...")
+            time.sleep(phrase_time_limit)
+            wav = mic.stop()
+        with sr.AudioFile(io.BytesIO(wav)) as source:
+            return self.recognizer.record(source)
+
+    def _transcribe(self, audio) -> str:
+        try:
+            text = self.recognizer.recognize_google(audio).strip()
+            print(f"[VOICE CAPTURED]: \"{text}\"")
+            return text
+        except sr.UnknownValueError:
+            print("[VOICE INTERFACE] Could not understand audio input.")
+        except sr.RequestError as e:
+            print(f"[VOICE INTERFACE] STT Service Error: {e}")
+        return ""

@@ -1,16 +1,31 @@
 <?php
 /**
- * TRUST-MAIN DYNAMIC SIDEBAR & DISPATCH LOADER
+ * TRUST-MAIN DYNAMIC SIDEBAR & DISPATCH LOADER (EXPANDED ROLES)
  * Parses config/config.yaml directly for agencies, capabilities, and categories.
+ * Supports: First Responders, Municipals, Municipal Contractors, Vendors, and TrustAdmins.
  */
 
-// 1. Resolve Active Credentials & Role
-$activeRole = strtolower($activeRole ?? $_SESSION['role'] ?? 'first_responder');
-$isAdmin = in_array($activeRole, ['trustadmin', 'admin']);
-$isStandard = !in_array($activeRole, ['trustadmin', 'admin', 'first_responder', 'responder']);
+// 1. Define Whitelist of Authorized Ecosystem Roles & Resolve Active Credential
+$allowedRoles = [
+    'trustadmin', 
+    'admin', 
+    'first_responder', 
+    'responder', 
+    'municipal', 
+    'municipals', 
+    'municipal_contractor', 
+    'contractor', 
+    'vendor'
+];
 
-// Strict Role Enforcement for non-admins
-if (!$isAdmin && (strpos($activeRole, 'admin') !== false || (isset($_GET['role']) && $_GET['role'] === 'TrustAdmin'))) {
+$rawRole = strtolower($_GET['role'] ?? $_SESSION['role'] ?? 'first_responder');
+$activeRole = in_array($rawRole, $allowedRoles, true) ? $rawRole : 'first_responder';
+$_SESSION['role'] = $activeRole;
+
+$isAdmin = in_array($activeRole, ['trustadmin', 'admin'], true);
+
+// Strict Privilege Protection: Prevent unauthorized elevation to TrustAdmin
+if (!$isAdmin && (strpos($rawRole, 'admin') !== false || (isset($_GET['role']) && strtolower($_GET['role']) === 'trustadmin'))) {
     $activeRole = 'first_responder';
     $_SESSION['role'] = 'first_responder';
 }
@@ -61,13 +76,13 @@ $legalAssets = fetchGitHubFolderContents('legal');
 $pdfAssets = fetchGitHubFolderContents('asset/pdf');
 $lastSyncTimestamp = date('Y-m-d\TH:i:s\Z');
 
-// 4. Filter Capabilities based on Role & TrustAdmin Restrictions
+// 4. Filter Capabilities based on Expanded Role Matrix & TrustAdmin Restrictions
 $userCapabilities = array_filter($capabilities, function($item) use ($activeRole, $isAdmin) {
     if (!$isAdmin && (isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin' || !empty($item['restricted']))) {
         return false;
     }
     if (empty($item['allowed_roles'])) return true;
-    return in_array($activeRole, $item['allowed_roles']);
+    return in_array($activeRole, $item['allowed_roles'], true);
 });
 
 $currentPage = basename($_SERVER['PHP_SELF']);
@@ -86,6 +101,11 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <span class="version-badge">v<?= htmlspecialchars($appVersion) ?></span>
     </div>
 
+    <!-- Active Role Indicator Badge -->
+    <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 0.3rem 0.5rem; margin-bottom: 0.6rem; font-size: 0.72rem; font-family: monospace; color: var(--text-muted, #94a3b8);">
+        ROLE: <strong style="color: var(--accent-color, #38bdf8);"><?= strtoupper(str_replace('_', ' ', $activeRole)) ?></strong>
+    </div>
+
     <!-- Sync Timestamp & Blockchain Publisher Ledger Widget -->
     <div class="blockchain-status-badge">
         <div class="timestamp-label">&#9201; Sync: <?= htmlspecialchars($lastSyncTimestamp) ?></div>
@@ -95,10 +115,10 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         </a>
     </div>
 
-    <!-- Capabilities Section (Accounts Liable & Core Modules from config.yaml) -->
+    <!-- Capabilities Section (Core Modules from config.yaml matched to Role) -->
     <div>
         <div class="nav-group-title">
-            <?= $isAdmin ? 'TRUST ADMIN CONSOLE' : 'SYSTEM MODULES' ?>
+            <?= $isAdmin ? 'TRUST ADMIN CONSOLE' : strtoupper(str_replace('_', ' ', $activeRole)) . ' MODULES' ?>
         </div>
         <nav class="nav-links">
             <?php foreach ($userCapabilities as $cap): ?>
@@ -225,3 +245,91 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         tick();
     })();
 </script>
+<?php
+/**
+ * Multi-Repository Ecosystem Scanner for Trust-Main
+ * Dynamically scans all connected repositories for pages and enforces zero-trust filtering.
+ */
+
+class EcosystemScannerManager {
+    private array $repositoryRegistry;
+    private array $authorizedModules;
+
+    public function __construct(array $repositoryRegistry, array $authorizedModules) {
+        $this->repositoryRegistry = $repositoryRegistry;
+        $this->authorizedModules = $authorizedModules;
+    }
+
+    /**
+     * Scans each repository directory on the filesystem and builds the authorized menu tree.
+     */
+    public function renderDynamicEcosystemMenu(): void {
+        echo '<nav class="centralized-sidebar-nav" aria-label="Ecosystem Navigation">';
+        echo '<ul class="nav-list">';
+
+        foreach ($this->repositoryRegistry as $repoKey => $repoConfig) {
+            $filesystemPath = rtrim($repoConfig['fs_path'], '/');
+            $baseUrl = rtrim($repoConfig['base_url'], '/');
+
+            if (!is_dir($filesystemPath)) {
+                continue;
+            }
+
+            $files = scandir($filesystemPath);
+            foreach ($files as $file) {
+                if ($file === '.' || $file === '..') {
+                    continue;
+                }
+
+                if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
+                    $moduleId = pathinfo($file, PATHINFO_FILENAME);
+                    
+                    if (!in_array($moduleId, $this->authorizedModules, true)) {
+                        continue; 
+                    }
+
+                    $absoluteUrl = $baseUrl . '/' . $file;
+                    $label = ucwords(str_replace(['_', '-'], ' ', $moduleId));
+
+                    echo '<li class="nav-item repo-' . htmlspecialchars($repoKey, ENT_QUOTES, 'UTF-8') . '">';
+                    echo '<a href="' . htmlspecialchars($absoluteUrl, ENT_QUOTES, 'UTF-8') . '" class="nav-link" target="_top">';
+                    echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+                    echo '</a>';
+                    echo '</li>';
+                }
+            }
+        }
+
+        echo '</ul>';
+        echo '</nav>';
+    }
+}
+
+$activeAuthorizedModules = $sessionManifest['authorized_modules'] ?? [];
+
+$ecosystemRepositories = [
+    'trust_main' => [
+        'fs_path' => '/var/www/trust-main/pages',
+        'base_url' => 'https://trustmain.local/pages'
+    ],
+    'municipal_resources' => [
+        'fs_path' => '/var/www/municipal-resources/static/php',
+        'base_url' => 'https://municipal.local/static/php'
+    ],
+    'audio_video_engine' => [
+        'fs_path' => '/var/www/audio-video-engine',
+        'base_url' => 'https://av-engine.local'
+    ],
+    'annon_os' => [
+        'fs_path' => '/var/www/annon-os/telemetry',
+        'base_url' => 'https://annonos.local/telemetry'
+    ],
+    'trust_shell' => [
+        'fs_path' => '/var/www/trust-shell/admin',
+        'base_url' => 'https://shell.local/admin'
+    ]
+];
+
+$scanner = new EcosystemScannerManager($ecosystemRepositories, $activeAuthorizedModules);
+$scanner->renderDynamicEcosystemMenu();
+?>

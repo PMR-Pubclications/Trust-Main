@@ -44,7 +44,7 @@ ANNON_ROOT = SCRIPTS_DIR.parent                        # modules/Annon/
 MODULES_ROOT = ANNON_ROOT.parent                       # modules/
 
 # External Forensics & Authentication Asset Paths (Trust-Main Repository)
-TRUST_MAIN_DIR = MODULES_ROOT / "Trust-Main"
+TRUST_MAIN_DIR = MODULES_ROOT.parent                   # repository root
 JAVA_ASSET_DIR = TRUST_MAIN_DIR / "asset" / "java"
 BALLISTIC_JAVA_DIR = JAVA_ASSET_DIR / "ballisticVideoAnalysis"
 BADGE_CONTROLLER_FILE = JAVA_ASSET_DIR / "BadgeAssignmentController.java"
@@ -119,17 +119,11 @@ class UmLanguageLibrary:
 # ==============================================================================
 RAW_ALIAS_MAP: dict[tuple[str, ...], str] = {
     # Security, Access Control & Badge Login
-    ("badge validation", "validate badge", "badge assignment", "badge controller", "login badge", "authenticate badge", "badge check"): "../../Trust-Main/asset/java/BadgeAssignmentController.java",
+    ("badge validation", "validate badge", "badge assignment", "badge controller", "login badge", "authenticate badge", "badge check"): "../../../../asset/java/BadgeAssignmentController.java",
 
     # Core Annon Pipeline
-    ("main", "run main"): "../main.py",
-    ("train model", "train"): "training/train.py",
-    ("evaluate model", "evaluate"): "training/evaluate.py",
-    ("predict", "run prediction"): "deploy/predict.py",
-    ("api", "start api"): "deploy/api.py",
-    ("clean data", "clean"): "preprocessing/clean_data.py",
-    ("augment data", "augment"): "preprocessing/augment.py",
-    ("agent loop", "run agent", "agent"): "agent_loop.py",
+    ("main", "run main"): "../../main.py",
+    ("agent loop", "run agent", "agent"): "../../../../asset/py/agent_loop.py",
 
     # Annon Research Engine Modules
     ("propaganda analyzer", "linguistic analyzer", "propaganda filter", "analyze text"): "../research_engine/linguistic_propaganda_analyzer.py",
@@ -137,24 +131,24 @@ RAW_ALIAS_MAP: dict[tuple[str, ...], str] = {
     ("threshold warning", "officer threshold warning", "warrant audit", "entry safety check", "threshold hazard"): "../research_engine/officer_threshold_warning_engine.py",
 
     # Java Ballistics Module (Trust-Main)
-    ("ballistic video analysis", "java ballistics", "trust ballistics"): "../../Trust-Main/asset/java/ballisticVideoAnalysis",
+    ("ballistic video analysis", "java ballistics", "trust ballistics"): "../../../../asset/java/ballisticVideoAnalysis",
 
     # Non-Ballistic Forensic AI, Scene Analysis & Physics
-    ("scene analysis", "forensic scene analysis", "scene reconstruction"): "../../Trust-Main/asset/py/ferensics-ai",
-    ("forensic physics", "scene physics", "basic forensics", "physics"): "../../Trust-Main/asset/py/ferensics-ai/ferensics _physcs.py",
-    ("forensic server", "annon ai server", "ferensics ai server"): "../../Trust-Main/asset/py/ferensics-ai/ferensicAIserver.py",
-    ("video ballistics", "ballistics"): "../../Trust-Main/asset/py/ferensics-ai/video_ballistics.py",
-    ("ballistics comparator",): "../../Trust-Main/asset/py/ferensics-ai/ballistics_comparator.py",
-    ("train forensic slm", "train slm"): "../../Trust-Main/asset/py/ferensics-ai/train_forensic_slm.py",
-    ("sft trainer", "trainer"): "../../Trust-Main/asset/py/ferensics-ai/SFTTrainer.py",
+    ("scene analysis", "forensic scene analysis", "scene reconstruction"): "../../../../asset/py/ferensics-ai",
+    ("forensic physics", "scene physics", "basic forensics", "physics"): "../../../../asset/py/ferensics-ai/ferensics _physcs.py",
+    ("forensic server", "annon ai server", "ferensics ai server"): "../../../../asset/py/ferensics-ai/ferensicAIserver.py",
+    ("video ballistics", "ballistics"): "../../../../asset/py/ferensics-ai/video_ballistics.py",
+    ("ballistics comparator",): "../../../../asset/py/ferensics-ai/ballistics_comparator.py",
+    ("train forensic slm", "train slm"): "../../../../asset/py/ferensics-ai/train_forensic_slm.py",
+    ("sft trainer", "trainer"): "../../../../asset/py/ferensics-ai/SFTTrainer.py",
 
     # Field Operations & Web Integrations
-    ("opensea", "open sea"): "opensea-agent-access.py",
-    ("google drive", "drive"): "access-google-drive.py",
-    ("secure google drive", "secure google"): "secure-googledive-access.py",
-    ("sweep ellipal", "ellipal"): "sweep_to_ellipal.py",
-    ("etherscan",): "etherscan-data-api.py",
-    ("liquid",): "liquid-installer.py",
+    ("opensea", "open sea"): "../../../../asset/py/opensea-agent-access.py",
+    ("google drive", "drive"): "../../../../asset/py/access-google-drive.py",
+    ("secure google drive", "secure google"): "../../../../asset/py/secure-googledive-access.py",
+    ("sweep ellipal", "ellipal"): "../../../../asset/py/sweep_to_ellipal.py",
+    ("etherscan",): "../../../../asset/py/etherscan-data-api.py",
+    ("liquid",): "../../../../asset/py/liquid-installer.py",
 }
 
 
