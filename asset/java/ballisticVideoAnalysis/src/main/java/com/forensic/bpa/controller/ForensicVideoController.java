@@ -21,10 +21,9 @@ public class ForensicVideoController {
 
     @PostMapping("/analyze-spatter")
     public ResponseEntity<ForensicAnalysisResult> uploadAndAnalyzeVideo(@RequestParam("file") MultipartFile file) {
-        if (file.isEmpty()) {
+        if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-
         File tempFile = null;
         try {
             tempFile = File.createTempFile("forensic_vid_", ".mp4");
@@ -36,10 +35,7 @@ public class ForensicVideoController {
             return ResponseEntity.internalServerError().build();
         } finally {
             if (tempFile != null) {
-                try {
-                    Files.deleteIfExists(tempFile.toPath());
-                } catch (Exception ignored) {
-                }
+                tempFile.delete();
             }
         }
     }
