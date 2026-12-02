@@ -186,9 +186,153 @@ def audit_all_repos(context: Dict[str, Any], owner: str) -> List[str]:
     return problems
 
 
+def fix_python_source(source: str, name: str = "<src>") -> tuple:
+    """Iteratively repair common mechanical syntax breakage. Returns (new_source, notes)."""
+    notes: List[str] = []
+    for _ in range(50):
+        try:
+            ast.parse(source, filename=name)
+            return source, notes
+        except SyntaxError as e:
+            lines = source.split("\n")
+            n = (e.lineno or 1) - 1
+            changed = False
+            line = lines[n] if 0 <= n < len(lines) else ""
+
+            m = re.match(r"^(\s*def\s+\w+)\(\((.*)$", line)
+            if m:
+                rest = m.group(2)
+                fixed = m.group(1) + ("(self" + rest if rest.startswith(")") else "(" + rest)
+                lines[n] = fixed
+                notes.append(f"line {n + 1}: repaired doubled '((' in def")
+                changed = True
+            elif "unterminated string literal" in e.msg and n + 1 < len(lines):
+                lines[n] = line + lines[n + 1].lstrip()
+                del lines[n + 1]
+                notes.append(f"line {n + 1}: rejoined string literal broken across lines")
+                changed = True
+            elif "expected an indented block" in e.msg:
+                prev = n - 1
+                while prev >= 0 and not lines[prev].strip():
+                    prev -= 1
+                indent = re.match(r"\s*", lines[prev]).group(0) + "    "
+                lines.insert(prev + 1, indent + "pass")
+                notes.append(f"line {prev + 2}: inserted 'pass' for empty block")
+                changed = True
+            elif "unexpected indent" in e.msg:
+                end = n
+                while end < len(lines) and (not lines[end].strip() or lines[end][:1].isspace()):
+                    end += 1
+                for i in range(n, end):
+                    if lines[i].strip():
+                        lines[i] = "# " + lines[i]
+                notes.append(f"lines {n + 1}-{end}: commented out stray indented fragment")
+                changed = True
+
+            if not changed:
+                return source, notes
+            source = "\n".join(lines)
+    return source, notes
+
+
+def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+
+
+def fix_repo(context: Dict[str, Any], repo: Path, full: str) -> List[str]:
+    """Apply safe fixes in a cloned repo, commit them. Returns list of fix descriptions."""
+    done: List[str] = []
+    shell = context.get("architecture_rules", {}).get("shell_folder", "sh")
+
+    for bad in context.get("architecture_rules", {}).get("forbidden_folders", []):
+        src = repo / bad
+        if src.is_dir() and bad == "bin":
+            dest = repo / shell
+            for f in sorted(p for p in src.rglob("*") if p.is_file()):
+                target = dest / f.relative_to(src)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if target.exists():
+                    git(repo, "rm", "-q", "-f", str(f.relative_to(repo)))
+                else:
+                    git(repo, "mv", str(f.relative_to(repo)), str(target.relative_to(repo)))
+            done.append(f"moved forbidden '{bad}/' into '{shell}/'")
+
+    for py_file in repo.rglob("*.py"):
+        if ".git" in py_file.parts or py_file.name in {"engineering_bot.py", "descrambler.py"}:
+            continue
+        source = py_file.read_text(encoding="utf-8", errors="replace")
+        new, notes = fix_python_source(source, str(py_file))
+        try:
+            ast.parse(new)
+        except SyntaxError:
+            continue
+        if new != source:
+            py_file.write_text(new, encoding="utf-8")
+            rel = py_file.relative_to(repo)
+            done.extend(f"{rel}: {n}" for n in notes)
+
+    if done:
+        git(repo, "add", "-A")
+    return done
+
+
+def fix_unusable_paths(repo: Path) -> List[str]:
+    """Rename tracked paths containing newlines or that exceed filesystem limits (index-only, no checkout)."""
+    done: List[str] = []
+    out = git(repo, "ls-tree", "-r", "-z", "HEAD").stdout
+    existing = set()
+    entries = []
+    for rec in out.split("\0"):
+        if not rec:
+            continue
+        meta, path = rec.split("\t", 1)
+        existing.add(path)
+        entries.append((meta.split(), path))
+    for (mode, _typ, sha), path in entries:
+        if "\n" in path or any(len(part) > 200 for part in path.split("/")):
+            clean = path.split("\n", 1)[0].strip()
+            git(repo, "update-index", "--force-remove", "--", path)
+            if clean and clean not in existing:
+                git(repo, "update-index", "--add", "--cacheinfo", f"{mode},{sha},{clean}")
+            done.append(f"renamed unusable path -> '{clean}'")
+    if done:
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "engineering-bot: fix unusable file path"], capture_output=True)
+    return done
+
+
+def fix_all_repos(context: Dict[str, Any], owner: str, push: bool = True) -> List[str]:
+    log: List[str] = []
+    subprocess.run(["gh", "auth", "setup-git"], capture_output=True)
+    repos = gh_json("repo", "list", owner, "-L", "200", "--no-archived", "--json", "name,defaultBranchRef")
+    with tempfile.TemporaryDirectory() as tmp:
+        for r in repos:
+            name = r["name"]
+            full = f"{owner}/{name}"
+            dest = Path(tmp) / name
+            subprocess.run(["gh", "repo", "clone", full, str(dest), "--", "--depth", "1", "-q", "--no-checkout"],
+                           capture_output=True, text=True)
+            if not dest.exists():
+                log.append(f"[{full}] clone failed")
+                continue
+            fixes = fix_unusable_paths(dest)
+            git(dest, "checkout", "-q", "HEAD", "--", ".")
+            fixes += fix_repo(context, dest, full)
+            if not fixes:
+                continue
+            git(dest, "-c", "user.name=engineering-bot", "-c", "user.email=engineering-bot@users.noreply.github.com",
+                "commit", "-q", "-m", "engineering-bot: auto-fix\n\n" + "\n".join(fixes))
+            branch = (r.get("defaultBranchRef") or {}).get("name", "main")
+            status = "committed"
+            if push:
+                res = git(dest, "push", "-q", "origin", f"HEAD:{branch}")
+                status = "pushed" if res.returncode == 0 else f"push FAILED ({res.stderr.strip()[-150:]})"
+            log.append(f"[{full}] {status}: " + "; ".join(fixes))
+    return log
+
+
 def main() -> None:
     if len(sys.argv) < 2:
-        print("Usage: python3 engineering_bot.py [audit | audit-all [owner] | status | ask '<question>']")
+        print("Usage: python3 engineering_bot.py [audit | audit-all [owner] | fix-all [owner] [--no-push] | status | ask '<question>']")
         sys.exit(1)
 
     command = sys.argv[1].lower()
@@ -214,6 +358,14 @@ def main() -> None:
         for item in problems:
             print(f" - {item}")
         sys.exit(1)
+
+    elif command == "fix-all":
+        args = [a for a in sys.argv[2:] if not a.startswith("--")]
+        owner = args[0] if args else context.get("owner", "PMR-Pubclications")
+        push = "--no-push" not in sys.argv
+        results = fix_all_repos(context, owner, push)
+        print("\n".join(results) if results else "Nothing to fix.")
+        sys.exit(1 if any("FAILED" in r or "failed" in r for r in results) else 0)
 
     elif command == "status":
         for line in check_workflows(context):

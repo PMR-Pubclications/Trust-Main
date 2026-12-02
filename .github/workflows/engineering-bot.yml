@@ -46,12 +46,17 @@ jobs:
     if: github.event_name != 'pull_request'
     env:
       GH_TOKEN: ${{ secrets.BOT_TOKEN || github.token }}
+      HAS_BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - name: Auto-fix safe problems in all repositories
+        if: env.HAS_BOT_TOKEN == 'true'
+        run: python3 engineering_bot.py fix-all "${{ github.repository_owner }}"
 
       - name: Audit all repositories
         id: audit
