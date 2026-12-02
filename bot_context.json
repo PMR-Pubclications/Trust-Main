@@ -1,0 +1,35 @@
+{
+  "repository": "Trust-Main",
+  "architecture_rules": {
+    "max_folder_depth": 2,
+    "shell_folder": "sh",
+    "forbidden_folders": ["bin"],
+    "root_descrambler": "descrambler.py",
+    "java_modules": ["ballisticVideoAnalysis", "package-tamper-flagger.java"]
+  },
+  "active_workflows": [
+    {
+      "name": "PR #8 Credential & Relay Wiring",
+      "required_files": [
+        "descrambler.py",
+        "asset/py/agent_loop.py",
+        "asset/py/etherscan-data-api.py",
+        "asset/py/access-google-drive.py",
+        "asset/js/scrambelerRelay.js",
+        "asset/js/index.js",
+        "security/javascript/audit-gatekeeper.js",
+        "asset/php/marketing/webhook_publisher.php",
+        "asset/php/accounting/sync_creditor_bills.php",
+        "asset/java/package-tamper-flagger.java",
+        "sh/workflow-update.sh",
+        "sh/land.sh"
+      ],
+      "descrambler_contract": "descramble(scrambled_output)"
+    }
+  ],
+  "standing_decisions": [
+    "All credential strings use the 20-second staggered scrambler format with the NOTICE prefix.",
+    "Never replace Java modules with C++ equivalents.",
+    "Keep shared helpers at the root of Trust-Main so cross-language scripts resolve them predictably."
+  ]
+}
