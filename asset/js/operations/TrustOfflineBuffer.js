@@ -3,14 +3,38 @@ const Database = require('better-sqlite3');
 const crypto = require('crypto');
 
 class TrustOfflineBuffer {
-    constructor(dbPath = './trust_shell_queue.db', trustMainEndpoint) {
+    /**
+     * @param {string} dbPath
+     * @param {string} trustMainEndpoint
+     * @param {Object} [options] Optional collaborators:
+     *   keyManager (signPayload(str)), securityOfficer (handleTamperingEvent(record, db)),
+     *   maintenance (startScheduledMaintenance(), checkpointWal()),
+     *   auditLogger (logDeliveryReceipt(receipt), logDeliveryFailure(id, reason)),
+     *   requireServerReceipt (purge records only after a signed server receipt)
+     */
+    constructor(dbPath = './trust_shell_queue.db', trustMainEndpoint, options = {}) {
         this.dbPath = dbPath;
         this.trustMainEndpoint = trustMainEndpoint;
         this.db = new Database(this.dbPath);
         this.syncInterval = null;
+        this.keyManager = options.keyManager || null;
+        this.securityOfficer = options.securityOfficer || null;
+        this.maintenance = options.maintenance || null;
+        this.auditLogger = options.auditLogger || null;
+        this.requireServerReceipt = Boolean(options.requireServerReceipt);
         this.isSyncing = false;
 
         this._initDatabase();
+        if (this.maintenance) this.maintenance.startScheduledMaintenance();
+    }
+
+    async isOnline() {
+        try {
+            await fetch(this.trustMainEndpoint, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
+            return true;
+        } catch (err) {
+            return false;
+        }
     }
 
     /**
@@ -44,6 +68,7 @@ class TrustOfflineBuffer {
      * Generate an HMAC-SHA256 signature for local payload integrity checks
      */
     _computeHmac(jsonString) {
+        if (this.keyManager) return this.keyManager.signPayload(jsonString);
         const secret = process.env.TRUST_SHELL_DEVICE_KEY || 'LOCAL_HARDWARE_KEY_32BYTES_LONG';
         return crypto.createHmac('sha256', secret).update(jsonString).digest('hex');
     }
@@ -115,10 +140,26 @@ class TrustOfflineBuffer {
                 new Date().toISOString(), 
                 record.queue_id
             );
+            if (this.securityOfficer) this.securityOfficer.handleTamperingEvent(record, this.db);
             return false;
         }
 
         return true;
+    }
+
+    /**
+     * Verifies server receipt authenticity before executing local database deletion
+     */
+    _verifyServerReceipt(record, receipt, serverSignature) {
+        if (!receipt || receipt.status !== 'VERIFIED_AND_PERSISTED') return false;
+        if (receipt.queue_id !== record.queue_id || receipt.received_hmac !== record.hmac_signature) return false;
+
+        const expected = Buffer.from(crypto
+            .createHmac('sha256', process.env.TRUST_MAIN_SERVER_SECRET || 'SERVER_HANDSHAKE_KEY')
+            .update(`${receipt.queue_id}:${receipt.received_hmac}:${receipt.timestamp}`)
+            .digest('hex'), 'hex');
+        const actual = Buffer.from(serverSignature || '', 'hex');
+        return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
     }
 
     /**
@@ -136,6 +177,7 @@ class TrustOfflineBuffer {
         let syncedCount = 0;
         let failedCount = 0;
         let tamperedCount = 0;
+        let purgedCount = 0;
 
         const selectStmt = this.db.prepare(`
             SELECT queue_id, master_shift_hash, payload_json, hmac_signature, retry_count 
@@ -170,7 +212,20 @@ class TrustOfflineBuffer {
                     body: record.payload_json
                 });
 
-                if (response.ok) {
+                if (response.ok && this.requireServerReceipt) {
+                    const receipt = await response.json();
+                    const serverSignature = response.headers.get('X-Trust-Main-Signature');
+                    if (this._verifyServerReceipt(record, receipt, serverSignature)) {
+                        if (this.auditLogger) this.auditLogger.logDeliveryReceipt(receipt);
+                        this.db.prepare(`DELETE FROM payload_queue WHERE queue_id = ?`).run(record.queue_id);
+                        purgedCount++;
+                        syncedCount++;
+                    } else {
+                        if (this.auditLogger) this.auditLogger.logDeliveryFailure(record.queue_id, 'INVALID_SERVER_RECEIPT_SIGNATURE');
+                        this._markFailed(record.queue_id, record.retry_count, 'SERVER_RECEIPT_VALIDATION_FAILED');
+                        failedCount++;
+                    }
+                } else if (response.ok) {
                     this.db.prepare(`UPDATE payload_queue SET status = 'SYNCED', error_log = NULL WHERE queue_id = ?`)
                         .run(record.queue_id);
                     syncedCount++;
@@ -186,11 +241,13 @@ class TrustOfflineBuffer {
         }
 
         this.isSyncing = false;
+        if (syncedCount > 0 && this.maintenance) this.maintenance.checkpointWal();
         return { 
             total: records.length, 
             synced: syncedCount, 
             failed: failedCount, 
             tampered: tamperedCount, 
+            purged: purgedCount,
             status: 'COMPLETE' 
         };
     }
@@ -207,216 +264,4 @@ class TrustOfflineBuffer {
 
 module.exports = TrustOfflineBuffer;
 
-
-// Inside TrustOfflineBuffer.js
-const TrustSecurityOfficer = require('./TrustSecurityOfficer');
-
-class TrustOfflineBuffer {
-    constructor(dbPath = './trust_shell_queue.db', trustMainEndpoint) {
-        this.dbPath = dbPath;
-        this.trustMainEndpoint = trustMainEndpoint;
-        this.db = new Database(this.dbPath);
-        
-        // Initialize security officer module
-        this.securityOfficer = new TrustSecurityOfficer(
-            'https://trust-main.internal/api/v1/security/alert',
-            this.dbPath
-        );
-
-        this._initDatabase();
-    }
-
-    verifyRecordIntegrity(record) {
-        if (!record || !record.payload_json || !record.hmac_signature) {
-            return false;
-        }
-
-        const expectedHmac = this._computeHmac(record.payload_json);
-        const storedBuf = Buffer.from(record.hmac_signature, 'hex');
-        const expectedBuf = Buffer.from(expectedHmac, 'hex');
-
-        const isValid = storedBuf.length === expectedBuf.length && 
-                        crypto.timingSafeEqual(storedBuf, expectedBuf);
-
-        if (!isValid) {
-            // Trigger Beacon + Local Wipe workflow synchronously
-            this.securityOfficer.handleTamperingEvent(record, this.db);
-            return false;
-        }
-
-        return true;
-    }
-}
-
-// Inside TrustOfflineBuffer.js
-const TrustHardwareKeyManager = require('./TrustHardwareKeyManager');
-
-class TrustOfflineBuffer {
-    constructor(dbPath = './trust_shell_queue.db', trustMainEndpoint) {
-        this.dbPath = dbPath;
-        this.trustMainEndpoint = trustMainEndpoint;
-        this.db = new Database(this.dbPath);
-        
-        // Initialize hardware key manager bound to TPM / Secure Enclave
-        this.keyManager = new TrustHardwareKeyManager({
-            keyContextPath: '/var/lib/trust_shell/tpm_hmac.ctx',
-            keyLabel: 'com.trust.shell.hmac.key'
-        });
-
-        this._initDatabase();
-    }
-
-    /**
-     * Delegates HMAC generation to TPM / Secure Enclave hardware
-     */
-    _computeHmac(jsonString) {
-        return this.keyManager.signPayload(jsonString);
-    }
-}
-
-// Inside TrustOfflineBuffer.js
-const TrustDatabaseMaintenance = require('./TrustDatabaseMaintenance');
-
-class TrustOfflineBuffer {
-    constructor(dbPath = '/var/lib/trust_shell/trust_shell_queue.db', trustMainEndpoint) {
-        this.dbPath = dbPath;
-        this.trustMainEndpoint = trustMainEndpoint;
-        this.db = new Database(this.dbPath);
-
-        // Attach database storage maintenance
-        this.maintenance = new TrustDatabaseMaintenance(this.db, {
-            journalSizeLimit: 16 * 1024 * 1024, // 16MB WAL limit
-            checkpointIntervalMs: 15 * 60 * 1000 // Run every 15 minutes
-        });
-
-        this._initDatabase();
-        this.maintenance.startScheduledMaintenance();
-    }
-
-    /**
-     * Trigger explicit checkpoint after large sync batches to keep disk footprint small
-     */
-    async processQueue(maxRetries = 5) {
-        const result = await super.processQueue(maxRetries);
-
-        // Force WAL truncation after processing queued records
-        if (result.synced > 0) {
-            this.maintenance.checkpointWal();
-        }
-
-        return result;
-    }
-}
-
-
-// Inside lib/TrustOfflineBuffer.js
-
-class TrustOfflineBuffer {
-    /**
-     * Verifies server receipt authenticity before executing local database deletion
-     */
-    _verifyServerReceipt(record, receipt, serverSignature) {
-        if (!receipt || receipt.status !== 'VERIFIED_AND_PERSISTED') {
-            console.error(`[DELIVERY ERROR] Server reported processing failure for ${record.queue_id}`);
-            return false;
-        }
-
-        // 1. Check that the server acknowledged the exact record sent
-        if (receipt.queue_id !== record.queue_id || receipt.received_hmac !== record.hmac_signature) {
-            console.error(`[DELIVERY ERROR] Server receipt HMAC/ID mismatch for ${record.queue_id}`);
-            return false;
-        }
-
-        // 2. Validate server's cryptographic response signature
-        const expectedServerSig = crypto
-            .createHmac('sha256', process.env.TRUST_MAIN_SERVER_SECRET || 'SERVER_HANDSHAKE_KEY')
-            .update(`${receipt.queue_id}:${receipt.received_hmac}:${receipt.timestamp}`)
-            .digest('hex');
-
-        const validSig = crypto.timingSafeEqual(
-            Buffer.from(serverSignature || '', 'hex'),
-            Buffer.from(expectedServerSig, 'hex')
-        );
-
-        if (!validSig) {
-            console.error(`[SECURITY WARNING] Invalid server response signature on ${record.queue_id}. Refusing to purge.`);
-            return false;
-        }
-
-        return true;
-    }
-
-    async processQueue(maxRetries = 5) {
-        if (this.isSyncing) return { processed: 0, status: 'ALREADY_RUNNING' };
-
-        const selectStmt = this.db.prepare(`
-            SELECT queue_id, master_shift_hash, payload_json, hmac_signature, retry_count 
-            FROM payload_queue 
-            WHERE status IN ('PENDING', 'FAILED') AND retry_count < ?
-            ORDER BY created_at ASC LIMIT 50
-        `);
-
-        const records = selectStmt.all(maxRetries);
-        let purgedCount = 0;
-
-        for (const record of records) {
-            if (!this.verifyRecordIntegrity(record)) continue;
-
-            try {
-                const response = await fetch(this.trustMainEndpoint, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Trust-Shell-HMAC': record.hmac_signature
-                    },
-                    body: record.payload_json
-                });
-
-                if (response.ok) {
-                    const receipt = await response.json();
-                    const serverSignature = response.headers.get('X-Trust-Main-Signature');
-
-                    // STRICT CHECK: Only execute hard purge if the signed receipt is valid
-                    if (this._verifyServerReceipt(record, receipt, serverSignature)) {
-                        this.db.prepare(`DELETE FROM payload_queue WHERE queue_id = ?`).run(record.queue_id);
-                        purgedCount++;
-                        console.log(`[DELIVERY CONFIRMED] Report ${record.queue_id} persisted on Trust-Main. Local copy purged.`);
-                    } else {
-                        this._markFailed(record.queue_id, record.retry_count, 'SERVER_RECEIPT_VALIDATION_FAILED');
-                    }
-                } else {
-                    this._markFailed(record.queue_id, record.retry_count, `HTTP_${response.status}`);
-                }
-            } catch (err) {
-                this._markFailed(record.queue_id, record.retry_count, err.message);
-            }
-        }
-
-        if (purgedCount > 0) {
-            this._truncateDiskLog();
-        }
-
-        return { processed: records.length, purged: purgedCount };
-    }
-}
-
-// Inside lib/TrustOfflineBuffer.js
-const TrustAuditLogger = require('./TrustAuditLogger');
-
-// ... inside processQueue loop ...
-if (response.ok) {
-    const receipt = await response.json();
-    const serverSignature = response.headers.get('X-Trust-Main-Signature');
-
-    if (this._verifyServerReceipt(record, receipt, serverSignature)) {
-        // 1. Commit immutable audit entry to systemd journald before purge
-        TrustAuditLogger.logDeliveryReceipt(receipt);
-
-        // 2. Hard purge local record from SQLite database
-        this.db.prepare(`DELETE FROM payload_queue WHERE queue_id = ?`).run(record.queue_id);
-        purgedCount++;
-    } else {
-        TrustAuditLogger.logDeliveryFailure(record.queue_id, 'INVALID_SERVER_RECEIPT_SIGNATURE');
-        this._markFailed(record.queue_id, record.retry_count, 'SERVER_RECEIPT_VALIDATION_FAILED');
-    }
-}
+module.exports = TrustOfflineBuffer;
