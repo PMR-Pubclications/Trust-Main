@@ -50,7 +50,7 @@ jobs:
             -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }}
 
       - name: Upload Android Bundle Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
@@ -128,7 +128,7 @@ jobs:
                      -exportPath $RUNNER_TEMP/build_output
 
       - name: Upload iOS IPA Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-release-ipa
           path: ${{ runner.temp }}/build_output/*.ipa
