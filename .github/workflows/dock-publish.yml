@@ -21,7 +21,7 @@ jobs:
           password: ${{ dckr_pat_bFuVPjRJSsHyFaTmUuQQ1vQGD4s }}
 
       - name: Build and Push Container Image
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
