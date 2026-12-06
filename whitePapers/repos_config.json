@@ -1,0 +1,51 @@
+{
+  "author": "Anthony Antolic",
+  "organizations": [
+    "PMR-Pubclications",
+    "Tole1775"
+  ],
+  "repositories": [
+    {
+      "owner": "PMR-Pubclications",
+      "repo": "Trust-Main",
+      "domain": "Trust Forensics Mobile Lab (TFML)",
+      "notes": "Primary forensic scene recording and evidence pipeline"
+    },
+    {
+      "owner": "PMR-Pubclications",
+      "repo": "Trust-Shell",
+      "domain": "Trust Forensics Mobile Lab (TFML)",
+      "size_cap_gb": 30,
+      "notes": "Shell integration layer with 30 GB repository size cap and AnnonOS sync"
+    },
+    {
+      "owner": "PMR-Pubclications",
+      "repo": "AudioVideoEngine-CPP",
+      "domain": "Trust Forensics Mobile Lab (TFML)",
+      "notes": "C++ audio/video capture and forensic stream engine"
+    },
+    {
+      "owner": "PMR-Pubclications",
+      "repo": "diagnostic",
+      "domain": "Trust Forensics Mobile Lab (TFML)",
+      "notes": "System diagnostics and telemetry verification module"
+    },
+    {
+      "owner": "PMR-Pubclications",
+      "repo": "MunicipalResources-",
+      "domain": "Trust Forensics Mobile Lab (TFML)",
+      "notes": "Municipal and agency resource mappings"
+    },
+    {
+      "owner": "Tole1775",
+      "repo": "Navigator",
+      "domain": "Autonomous Navigation & Hardware Control",
+      "notes": "Multi-vehicle navigation and camera-turret control (cars, boats, planes, drones, submarines)"
+    }
+  ],
+  "output": {
+    "markdown_path": "dist/LATEST_WHITEPAPER.md",
+    "html_path": "dist/LATEST_WHITEPAPER.html",
+    "manifest_path": "dist/repo_snapshot.json"
+  }
+}
