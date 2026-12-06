@@ -1,3 +1,19 @@
+
+from bottom_to_top import build_default_bottom_to_top_search
+from librarian import Librarian
+from onion_search import OnionSearchEngine
+
+b2t_search = build_default_bottom_to_top_search(local_data_dir=data_dir)
+onion = OnionSearchEngine(base_search_fn=b2t_search, cutoff_year=1710)
+
+bot = Librarian(
+    drive_adapter=drive_storage,
+    bottom_to_top_search_fn=onion.peel_and_search,
+    direct_translate_fn=direct_translate_fn,
+)
+
+
+
 import importlib.util
 from pathlib import Path
 from annon_responder import AnnonFirstResponder
