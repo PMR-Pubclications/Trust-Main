@@ -1,3 +1,21 @@
+from direct_translator import create_librarian_direct_translator
+from librarian import Librarian
+
+direct_translate_fn = create_librarian_direct_translator(
+    model_name="qwen2.5:14b",
+    endpoint_url="http://127.0.0.1:11434/api/chat",
+)
+
+bot = Librarian(
+    drive_adapter=drive_storage,
+    bottom_to_top_search_fn=b2t_search,
+    direct_translate_fn=direct_translate_fn,
+)
+
+
+
+
+
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import importlib.util
