@@ -1,3 +1,7 @@
+pytest Trust-Main/research/test_librarian_suite.py -v
+
+
+
 #!/bin/bash
 # Root-level runner for Trustfence Teardown Service
 
