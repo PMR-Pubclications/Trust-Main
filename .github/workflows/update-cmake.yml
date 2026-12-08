@@ -1,0 +1,54 @@
+name: Auto-Update CMake List
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'CMakeLists.txt'
+      - 'cmake/**'
+      - '.github/workflows/update-cmake.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-cmake:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - name: Set up CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '3.28.x'
+
+      - name: Configure CMake and refresh list
+        run: |
+          cmake -S . -B build
+
+      - name: Commit updated CMake list if changed
+        run: |
+          LIST_TARGET="cmake/sources.cmake"
+          if [ ! -f "$LIST_TARGET" ]; then
+            echo "No tracked list file at $LIST_TARGET to commit."
+            exit 0
+          fi
+
+          if ! git diff --quiet -- "$LIST_TARGET" || [ -n "$(git ls-files --others --exclude-standard -- "$LIST_TARGET")" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$LIST_TARGET"
+            git commit -m "chore(cmake): auto-update CMake source list"
+            git push origin "HEAD:${{ github.ref_name }}"
+          else
+            echo "CMake list is already up to date."
+          fi
