@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import shutil
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,8 +12,10 @@ from plaid.model.transactions_get_request import TransactionsGetRequest
 from plaid.model.transactions_get_request_options import TransactionsGetRequestOptions
 from plaid.model.transfer_get_request import TransferGetRequest
 
+DEFAULT_DB_PATH = Path(os.environ.get("ACCOUNTING_DB_PATH", "accounting.db"))
 SUBSCRIPTION_AMOUNT_DOLLARS = 200.00
 SUBSCRIPTION_AMOUNT_STR = "200.00"
+IDENTIFIER_COLUMNS = {"access_token", "account_id", "transfer_id"}
 
 
 def build_plaid_client() -> plaid_api.PlaidApi:
@@ -31,40 +34,63 @@ def build_plaid_client() -> plaid_api.PlaidApi:
     return plaid_api.PlaidApi(plaid.ApiClient(config))
 
 
-def scan_accounting_directory(accounting_dir: Path) -> list[dict]:
-    """Scan the accounting directory for JSON/text records containing Plaid tokens or payment IDs."""
-    if not accounting_dir.exists() or not accounting_dir.is_dir():
-        raise FileNotFoundError(f"Accounting directory not found: {accounting_dir}")
+def load_accounting_records(db_path: Path) -> list[dict]:
+    """Query access_token, account_id, and transfer_id directly from accounting.db."""
+    if not db_path.exists() or not db_path.is_file():
+        raise FileNotFoundError(f"Accounting database not found: {db_path}")
 
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
     records: list[dict] = []
-    for path in accounting_dir.rglob("*"):
-        if not path.is_file():
-            continue
-        if path.suffix.lower() not in {".json", ".txt", ".log", ".env"}:
-            continue
-        try:
-            content = path.read_text(encoding="utf-8", errors="ignore").strip()
-            if not content:
+
+    try:
+        tables = [
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            ).fetchall()
+        ]
+
+        for table in tables:
+            cols = [
+                col["name"]
+                for col in conn.execute(f"PRAGMA table_info({table})").fetchall()
+            ]
+            if not (set(cols) & IDENTIFIER_COLUMNS):
                 continue
-            if path.suffix.lower() == ".json":
-                data = json.loads(content)
-                if isinstance(data, dict):
-                    data["_source_file"] = str(path)
-                    records.append(data)
-                elif isinstance(data, list):
-                    for item in data:
-                        if isinstance(item, dict):
-                            item["_source_file"] = str(path)
-                            records.append(item)
-            else:
-                records.append({"_source_file": str(path), "_raw": content})
-        except Exception:
-            continue
+
+            selected_cols = [
+                c
+                for c in cols
+                if c
+                in {
+                    "id",
+                    "access_token",
+                    "account_id",
+                    "transfer_id",
+                    "entry_type",
+                    "counterparty_name",
+                    "amount_cents",
+                    "amount",
+                    "status",
+                    "description",
+                    "created_at",
+                }
+            ]
+            sql = f"SELECT {', '.join(selected_cols)} FROM {table}"
+            for row in conn.execute(sql).fetchall():
+                item = dict(row)
+                item["_table"] = table
+                if any(item.get(k) for k in IDENTIFIER_COLUMNS):
+                    records.append(item)
+    finally:
+        conn.close()
+
     return records
 
 
 def verify_transfer_paid(client: plaid_api.PlaidApi, transfer_id: str) -> tuple[bool, str]:
-    """Verify a Plaid Transfer is settled/posted for $200.00."""
+    """Verify a Plaid Transfer is posted/settled for $200.00."""
     try:
         resp = client.transfer_get(TransferGetRequest(transfer_id=transfer_id)).to_dict()
         transfer = resp.get("transfer", {})
@@ -72,7 +98,10 @@ def verify_transfer_paid(client: plaid_api.PlaidApi, transfer_id: str) -> tuple[
         amount = float(transfer.get("amount", 0.0))
         if abs(amount - SUBSCRIPTION_AMOUNT_DOLLARS) < 0.005 and status in {"posted", "settled"}:
             return True, f"Verified transfer {transfer_id} (${amount:.2f}, status={status})"
-        return False, f"Transfer {transfer_id} not settled for ${SUBSCRIPTION_AMOUNT_STR} (amount={amount}, status={status})"
+        return (
+            False,
+            f"Transfer {transfer_id} not settled for ${SUBSCRIPTION_AMOUNT_STR} (amount={amount}, status={status})",
+        )
     except Exception as exc:
         return False, f"Transfer lookup failed for {transfer_id}: {exc}"
 
@@ -83,7 +112,7 @@ def verify_account_subscription_charge(
     account_id: str | None = None,
     lookback_days: int = 366,
 ) -> tuple[bool, str]:
-    """Check recent Plaid transactions for a $200.00 subscription payment."""
+    """Check posted Plaid transactions for a $200.00 subscription payment."""
     end_date = datetime.now(timezone.utc).date()
     start_date = end_date - timedelta(days=lookback_days)
     options = TransactionsGetRequestOptions(account_ids=[account_id]) if account_id else None
@@ -106,38 +135,46 @@ def verify_account_subscription_charge(
                 and abs(tx_amount - SUBSCRIPTION_AMOUNT_DOLLARS) < 0.005
                 and ("subscription" in name or "annual" in name or "trust" in name or not name.strip())
             ):
-                return True, f"Verified posted $200.00 transaction ({tx.get('transaction_id')}) on {tx.get('date')}"
-        return False, f"No posted ${SUBSCRIPTION_AMOUNT_STR} subscription transaction found in last {lookback_days} days"
+                return (
+                    True,
+                    f"Verified posted $200.00 transaction ({tx.get('transaction_id')}) on {tx.get('date')}",
+                )
+        return (
+            False,
+            f"No posted ${SUBSCRIPTION_AMOUNT_STR} subscription transaction found in last {lookback_days} days",
+        )
     except Exception as exc:
         return False, f"Transactions check failed: {exc}"
 
 
-def verify_accounting_subscription(accounting_dir: Path, client: plaid_api.PlaidApi) -> tuple[bool, list[str]]:
-    records = scan_accounting_directory(accounting_dir)
+def verify_accounting_subscription(db_path: Path, client: plaid_api.PlaidApi) -> tuple[bool, list[str]]:
+    records = load_accounting_records(db_path)
     reasons: list[str] = []
 
     for rec in records:
-        transfer_id = rec.get("transfer_id") or rec.get("plaid_transfer_id")
+        transfer_id = rec.get("transfer_id")
         if transfer_id:
             ok, msg = verify_transfer_paid(client, str(transfer_id))
-            reasons.append(msg)
+            reasons.append(f"[{rec.get('_table')}] {msg}")
             if ok:
                 return True, reasons
 
-        access_token = rec.get("access_token") or rec.get("plaid_access_token")
-        account_id = rec.get("account_id") or rec.get("plaid_account_id")
+        access_token = rec.get("access_token")
+        account_id = rec.get("account_id")
         if access_token:
             ok, msg = verify_account_subscription_charge(
                 client,
                 access_token=str(access_token),
                 account_id=str(account_id) if account_id else None,
             )
-            reasons.append(msg)
+            reasons.append(f"[{rec.get('_table')}] {msg}")
             if ok:
                 return True, reasons
 
     if not reasons:
-        reasons.append("No Plaid transfer_id or access_token subscription records found in accounting directory")
+        reasons.append(
+            f"No rows with transfer_id or access_token found in {db_path}"
+        )
     return False, reasons
 
 
@@ -170,8 +207,15 @@ def void_and_delete_shell(shell_path: Path, state_marker: Path, arm_destruct: bo
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Verify $200 Plaid annual subscription and void/delete shell on failure")
-    parser.add_argument("--accounting-dir", required=True, type=Path, help="Path to accounting directory")
+    parser = argparse.ArgumentParser(
+        description="Verify $200 Plaid annual subscription from accounting.db and void/delete shell on failure"
+    )
+    parser.add_argument(
+        "--db-path",
+        default=DEFAULT_DB_PATH,
+        type=Path,
+        help="Path to accounting.db SQLite database",
+    )
     parser.add_argument("--shell-path", required=True, type=Path, help="Path to trust shell file or directory")
     parser.add_argument(
         "--void-marker",
@@ -187,7 +231,7 @@ def main() -> None:
     args = parser.parse_args()
 
     client = build_plaid_client()
-    verified, details = verify_accounting_subscription(args.accounting_dir, client)
+    verified, details = verify_accounting_subscription(args.db_path, client)
 
     for line in details:
         print(" -", line)
