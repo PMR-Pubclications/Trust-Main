@@ -5,17 +5,28 @@
  * Supports: First Responders, Municipals, Municipal Contractors, Vendors, and TrustAdmins.
  */
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 // 1. Define Whitelist of Authorized Ecosystem Roles & Resolve Active Credential
 $allowedRoles = [
-    'trustadmin', 
-    'admin', 
-    'first_responder', 
-    'responder', 
-    'municipal', 
-    'municipals', 
-    'municipal_contractor', 
-    'contractor', 
+    'trustadmin',
+    'admin',
+    'first_responder',
+    'responder',
+    'municipal',
+    'municipals',
+    'municipal_contractor',
+    'contractor',
     'vendor'
+];
+
+$clientAdminRoles = [
+    'municipal',
+    'municipals',
+    'municipal_contractor',
+    'contractor'
 ];
 
 $rawRole = strtolower($_GET['role'] ?? $_SESSION['role'] ?? 'first_responder');
@@ -30,13 +41,16 @@ if (!$isAdmin && (strpos($rawRole, 'admin') !== false || (isset($_GET['role']) &
     $_SESSION['role'] = 'first_responder';
 }
 
+$isClientAdmin = in_array($activeRole, $clientAdminRoles, true);
+$municipalRepoUrl = 'https://github.com/PMR-Pubclications/Municipal-Resources';
+$trustAdminAccountingUrl = 'accounting-dashboard.py?role=' . urlencode($activeRole);
+
 // 2. Load Configuration from your exact config/config.yaml path
 $configFile = __DIR__ . '/config/config.yaml';
 $config = [];
 if (file_exists($configFile) && function_exists('yaml_parse_file')) {
     $config = yaml_parse_file($configFile);
 } else {
-    // Fallback array if YAML extension is missing
     $config = [
         'app_name' => 'Trust-Shell',
         'version' => '1.2',
@@ -78,7 +92,7 @@ $lastSyncTimestamp = date('Y-m-d\TH:i:s\Z');
 
 // 4. Filter Capabilities based on Expanded Role Matrix & TrustAdmin Restrictions
 $userCapabilities = array_filter($capabilities, function($item) use ($activeRole, $isAdmin) {
-    if (!$isAdmin && (isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin' || !empty($item['restricted']))) {
+    if (!$isAdmin && ((isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin') || !empty($item['restricted']))) {
         return false;
     }
     if (empty($item['allowed_roles'])) return true;
@@ -109,11 +123,32 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     <!-- Sync Timestamp & Blockchain Publisher Ledger Widget -->
     <div class="blockchain-status-badge">
         <div class="timestamp-label">&#9201; Sync: <?= htmlspecialchars($lastSyncTimestamp) ?></div>
-        <a href="https://github.com/PMR-Pubclications/Trust-Main/blob/main/asset%2Fjava%2FballisticVideoAnalysis%2Fsrc%2FReportPackageService%26HTTP-Publisher.java" 
+        <a href="https://github.com/PMR-Pubclications/Trust-Main/blob/main/asset%2Fjava%2FballisticVideoAnalysis%2Fsrc%2FReportPackageService%26HTTP-Publisher.java"
            target="_blank" rel="noopener noreferrer" class="blockchain-link">
             &#9939; Blockchain Publisher Ledger &rarr;
         </a>
     </div>
+
+    <!-- Role-Specific Accounting Access -->
+    <?php if ($isAdmin || $isClientAdmin): ?>
+    <div>
+        <div class="nav-group-title">ACCOUNTING</div>
+        <nav class="nav-links">
+            <?php if ($isAdmin): ?>
+                <a href="<?= htmlspecialchars($trustAdminAccountingUrl) ?>"
+                   class="nav-link accounting-btn <?= ($currentPage === 'accounting-dashboard.py') ? 'active' : '' ?>">
+                    &#128202; Accounting Dashboard
+                </a>
+            <?php elseif ($isClientAdmin): ?>
+                <a href="<?= htmlspecialchars($municipalRepoUrl) ?>"
+                   target="_blank" rel="noopener noreferrer"
+                   class="nav-link accounting-btn">
+                    &#127963; Municipal Resources Repository &rarr;
+                </a>
+            <?php endif; ?>
+        </nav>
+    </div>
+    <?php endif; ?>
 
     <!-- Capabilities Section (Core Modules from config.yaml matched to Role) -->
     <div>
@@ -123,7 +158,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <nav class="nav-links">
             <?php foreach ($userCapabilities as $cap): ?>
                 <?php $isActive = ($currentPage === $cap['url']); ?>
-                <a href="<?= htmlspecialchars($cap['url']) ?>?role=<?= urlencode($activeRole) ?>" 
+                <a href="<?= htmlspecialchars($cap['url']) ?>?role=<?= urlencode($activeRole) ?>"
                    class="nav-link <?= $isActive ? 'active' : '' ?>">
                     <?= $cap['icon'] ?> <?= htmlspecialchars($cap['title']) ?>
                 </a>
@@ -167,7 +202,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                     <?php endif; ?>
                 <?php endforeach; ?>
             <?php else: ?>
-                <a href="https://github.com/PMR-Pubclications/Trust-Main/blob/main/legal%2FAIinLawEnforcementCurrentFederalandStateLegalLandscape.html" 
+                <a href="https://github.com/PMR-Pubclications/Trust-Main/blob/main/legal%2FAIinLawEnforcementCurrentFederalandStateLegalLandscape.html"
                    target="_blank" rel="noopener noreferrer" class="nav-link">
                     &#9898; AI in Law Enforcement Framework &rarr;
                 </a>
@@ -224,6 +259,10 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     .blockchain-link:hover {
         text-decoration: underline;
     }
+    .accounting-btn {
+        font-weight: 600;
+        border-left: 3px solid var(--accent-color, #38bdf8);
+    }
 </style>
 
 <script>
@@ -254,10 +293,27 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 class EcosystemScannerManager {
     private array $repositoryRegistry;
     private array $authorizedModules;
+    private string $activeRole;
 
-    public function __construct(array $repositoryRegistry, array $authorizedModules) {
+    public function __construct(array $repositoryRegistry, array $authorizedModules, string $activeRole = 'first_responder') {
         $this->repositoryRegistry = $repositoryRegistry;
         $this->authorizedModules = $authorizedModules;
+        $this->activeRole = strtolower($activeRole);
+    }
+
+    private function isModuleAuthorizedForRole(string $repoKey, string $moduleId): bool {
+        $isTrustAdmin = in_array($this->activeRole, ['trustadmin', 'admin'], true);
+        $isClientAdmin = in_array($this->activeRole, ['municipal', 'municipals', 'municipal_contractor', 'contractor'], true);
+
+        if ($moduleId === 'accounting-dashboard' || $moduleId === 'accounting_dashboard') {
+            return $isTrustAdmin;
+        }
+
+        if ($repoKey === 'municipal_resources' && ($moduleId === 'accounting' || $moduleId === 'municipal_accounting')) {
+            return $isClientAdmin || $isTrustAdmin;
+        }
+
+        return in_array($moduleId, $this->authorizedModules, true);
     }
 
     /**
@@ -283,9 +339,9 @@ class EcosystemScannerManager {
 
                 if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
                     $moduleId = pathinfo($file, PATHINFO_FILENAME);
-                    
-                    if (!in_array($moduleId, $this->authorizedModules, true)) {
-                        continue; 
+
+                    if (!$this->isModuleAuthorizedForRole($repoKey, $moduleId)) {
+                        continue;
                     }
 
                     $absoluteUrl = $baseUrl . '/' . $file;
@@ -330,6 +386,6 @@ $ecosystemRepositories = [
     ]
 ];
 
-$scanner = new EcosystemScannerManager($ecosystemRepositories, $activeAuthorizedModules);
+$scanner = new EcosystemScannerManager($ecosystemRepositories, $activeAuthorizedModules, $activeRole);
 $scanner->renderDynamicEcosystemMenu();
 ?>
