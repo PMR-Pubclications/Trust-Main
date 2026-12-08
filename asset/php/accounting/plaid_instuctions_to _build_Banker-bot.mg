@@ -6,3 +6,4 @@ plaid --version
 
 plaid register
 plaid login
+plaid trial
