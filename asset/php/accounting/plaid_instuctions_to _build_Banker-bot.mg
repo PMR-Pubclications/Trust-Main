@@ -11,5 +11,13 @@ plaid agent setup
 
 /###register####
 
-####setting updocker####
+####setting up docker####
+plaid link
+plaid link --products transactions,liabilities
+plaid link --country-codes US,CA
+plaid link --item <item-id-or-alias>
+plaid item list
+/###settingup up docker####
+
+
 
