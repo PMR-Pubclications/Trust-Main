@@ -7,3 +7,9 @@ plaid --version
 plaid register
 plaid login
 plaid trial
+plaid agent setup
+
+/###register####
+
+####setting updocker####
+
