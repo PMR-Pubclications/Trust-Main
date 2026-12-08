@@ -1,0 +1,1 @@
+brew install plaid/plaid-cli/plaid
