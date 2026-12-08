@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+function loadPaymentLedger(string $filePath): array
+{
+    if (!file_exists($filePath)) {
+        return [
+            'bot_name' => 'banker-bot',
+            'ledger_version' => '1.0.0',
+            'currency' => 'USD',
+            'last_updated' => gmdate('c'),
+            'payments' => [],
+        ];
+    }
+
+    $contents = file_get_contents($filePath);
+    if ($contents === false || trim($contents) === '') {
+        throw new RuntimeException("Unable to read payment ledger at: {$filePath}");
+    }
+
+    $decoded = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($decoded)) {
+        throw new RuntimeException("Invalid JSON structure in payment ledger: {$filePath}");
+    }
+
+    $decoded['payments'] = is_array($decoded['payments'] ?? null) ? $decoded['payments'] : [];
+
+    return $decoded;
+}
+
+function recordPayment(string $filePath, array $paymentEntry): array
+{
+    $ledger = loadPaymentLedger($filePath);
+
+    $ledger['payments'][] = $paymentEntry;
+    $ledger['last_updated'] = gmdate('c');
+
+    $directory = dirname($filePath);
+    if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+        throw new RuntimeException("Unable to create ledger directory: {$directory}");
+    }
+
+    $encoded = json_encode($ledger, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+    $bytesWritten = file_put_contents($filePath, $encoded . PHP_EOL, LOCK_EX);
+    if ($bytesWritten === false) {
+        throw new RuntimeException("Failed to write updated payment ledger to: {$filePath}");
+    }
+
+    return $ledger;
+}
+
+// Example usage inside banker-bot
+$ledgerPath = __DIR__ . '/payments.json';
+
+$newPayment = [
+    'payment_id' => 'pmt_20261201_002',
+    'payee' => 'Housing / Rent',
+    'category' => 'Housing',
+    'priority' => 1,
+    'source_account' => [
+        'account_name' => 'Operating Checking',
+        'account_number' => '****1234',
+        'plaid_account_id' => 'acc_checking_001',
+    ],
+    'destination_account' => [
+        'account_name' => 'Property Management Escrow',
+        'account_number' => '****5544',
+    ],
+    'amount' => 2000.00,
+    'scheduled_date' => '2026-12-01',
+    'paid_at' => gmdate('c'),
+    'status' => 'completed',
+    'reference_id' => 'plaid_txn_901a2c',
+];
+
+recordPayment($ledgerPath, $newPayment);
