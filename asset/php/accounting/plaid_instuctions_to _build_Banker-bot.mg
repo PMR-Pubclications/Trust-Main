@@ -26,5 +26,8 @@ plaid sandbox link --products balance
 plaid sandbox link --products transactions,liabilities
 plaid sandbox link --products investments
 /###setting up sandbox####
+
+####pfm####
+
 .
 
