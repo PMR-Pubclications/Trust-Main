@@ -1,8 +1,8 @@
 {
   "jti": "https://github.com/PMR-Pubclications/Trust-Main/blob/main/jti.py",
   "actor": "Anthony Antolic",
-  "from_bot": "https://github.com/PMR-Pubclications/diagnostic/blob/main/handyman%2Fhandyman_runner.py",
-  "to_bot": "https://github.com/PMR-Pubclications/Trust-Main/blob/main/research%2FLibrarian%2Flibrarian.py",
+  "from_bot": "diagnostic.handyman_runner",
+  "to_bot": "trust_main.librarian",
   "scope": ["<conceptual_placeholder>"],
   "iat": 0,
   "exp": 0,
