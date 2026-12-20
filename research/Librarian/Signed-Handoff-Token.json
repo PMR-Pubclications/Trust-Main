@@ -1,0 +1,11 @@
+{
+  "jti": "<conceptual_placeholder>",
+  "actor": "<conceptual_placeholder>",
+  "from_bot": "<conceptual_placeholder>",
+  "to_bot": "<conceptual_placeholder>",
+  "scope": ["<conceptual_placeholder>"],
+  "iat": 0,
+  "exp": 0,
+  "prev_receipt_hash": "<conceptual_placeholder>",
+  "sig": "<conceptual_placeholder>"
+}
