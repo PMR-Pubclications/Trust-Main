@@ -1,8 +1,8 @@
 {
   "jti": "https://github.com/PMR-Pubclications/Trust-Main/blob/main/jti.py",
-  "actor": "<conceptual_placeholder>",
-  "from_bot": "<conceptual_placeholder>",
-  "to_bot": "<conceptual_placeholder>",
+  "actor": "Anthony Antolic",
+  "from_bot": "handyman_bot",
+  "to_bot": "librarian_bot",
   "scope": ["<conceptual_placeholder>"],
   "iat": 0,
   "exp": 0,
