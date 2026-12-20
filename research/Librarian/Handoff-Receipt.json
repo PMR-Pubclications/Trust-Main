@@ -1,0 +1,9 @@
+{
+  "receipt_id": "<conceptual_placeholder>",
+  "jti": "<conceptual_placeholder>",
+  "outcome": "accepted",
+  "ts": 0,
+  "prev_hash": "<conceptual_placeholder>",
+  "receipt_hash": "<conceptual_placeholder>",
+  "bot_sig": "<conceptual_placeholder>"
+}
