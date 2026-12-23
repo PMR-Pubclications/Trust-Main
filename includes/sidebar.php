@@ -23,22 +23,20 @@ $clientAdminRoles = [
 ];
 
 $rawRole = strtolower(trim((string) ($_GET['role'] ?? $_SESSION['role'] ?? 'first_responder')));
-$activeRole = in_array($rawRole, $allowedRoles, true) ? $rawRole : 'first_responder';
+$activeRole = in_array($rawRole, $allowedRoles, true) ?$rawRole : 'first_responder';
 
 // Strict Privilege Check: Only exact 'trustadmin' or 'admin' qualifies
 $isTrustAdmin = in_array($activeRole, ['trustadmin', 'admin'], true);
 
-if (!$isTrustAdmin && (strpos($rawRole, 'admin') !== false || (isset($_GET['role']) && strtolower((string) $_GET['role']) === 'trustadmin'))) {
-    $activeRole = 'first_responder';
-    $isTrustAdmin = false;
+if (!$isTrustAdmin && (strpos($rawRole, 'admin') !== false || (isset($_GET['role']) && strtolower((string)$_GET['role']) === 'trustadmin'))) {
+    $activeRole = 'first_responder';$isTrustAdmin = false;
 }
 
-$_SESSION['role'] = $activeRole;
-$isClientAdmin = !$isTrustAdmin && in_array($activeRole, $clientAdminRoles, true);
+$_SESSION['role'] =$activeRole;
+$isClientAdmin = !$isTrustAdmin && in_array($activeRole,$clientAdminRoles, true);
 
 $configFile = __DIR__ . '/../config/config.yaml';
-if (!file_exists($configFile) && file_exists(__DIR__ . '/config/config.yaml')) {
-    $configFile = __DIR__ . '/config/config.yaml';
+if (!file_exists($configFile) && file_exists(__DIR__ . '/config/config.yaml')) {$configFile = __DIR__ . '/config/config.yaml';
 }
 
 $config = [];
@@ -54,18 +52,17 @@ if (file_exists($configFile) && function_exists('yaml_parse_file')) {
     ];
 }
 
-$appName = $config['app_name'] ?? 'Trust-Shell';
-$appVersion = $config['version'] ?? '1.2';
-$agencies = $config['agencies'] ?? [];
-$capabilities = $config['capabilities'] ?? [];
+$appName =$config['app_name'] ?? 'Trust-Shell';
+$appVersion =$config['version'] ?? '1.2';
+$agencies =$config['agencies'] ?? [];
+$capabilities =$config['capabilities'] ?? [];
 
 function fetchGitHubFolderContents(string $folderPath): array {
-    $repoUser = 'PMR-Pubclications';
-    $repoName = 'Trust-Main';
-    $url = "https://api.github.com/repos/{$repoUser}/{$repoName}/contents/" . str_replace('%2F', '/', rawurlencode($folderPath));
+    $repoUser = 'PMR-Pubclications';$repoName = 'Trust-Main';
+    $url = "https://api.github.com/repos/{$repoUser}/{$repoName}/contents/" . str_replace('\%2F', '/', rawurlencode($folderPath));
 
     $ch = curl_init();
-    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_URL,$url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_USERAGENT, 'Trust-Shell-Sidebar');
     curl_setopt($ch, CURLOPT_TIMEOUT, 4);
@@ -76,28 +73,28 @@ function fetchGitHubFolderContents(string $folderPath): array {
         return [];
     }
     $data = json_decode($response, true);
-    return is_array($data) ? $data : [];
+    return is_array($data) ?$data : [];
 }
 
 // Only fetch accounting folder contents when session is verified Trust-Admin
-$accountingAssets = $isTrustAdmin ? fetchGitHubFolderContents('asset/php/accounting') : [];
+$accountingAssets =$isTrustAdmin ? fetchGitHubFolderContents('asset/php/accounting') : [];
 $legalAssets = fetchGitHubFolderContents('legal');
-$pdfAssets = $isTrustAdmin ? fetchGitHubFolderContents('asset/pdf') : [];
+$pdfAssets =$isTrustAdmin ? fetchGitHubFolderContents('asset/pdf') : [];
 $lastSyncTimestamp = date('Y-m-d\TH:i:s\Z');
 
 $trustAdminDashboardUrl = '/asset/php/accounting/accounting-dashboard.php?role=' . urlencode($activeRole);
-$municipalRepoUrl = 'https://github.com/PMR-Pubclications/Municipal-Resources';
+$trustAdminTraderUiUrl = 'https://github.com/PMR-Pubclications/AI_Trader/blob/main/scripts\%2Fdeploy\%2Ftrader_bot_ui.html';$municipalRepoUrl = 'https://github.com/PMR-Pubclications/Municipal-Resources';
 
-$userCapabilities = array_filter($capabilities, function ($item) use ($activeRole, $isTrustAdmin) {
+$userCapabilities = array_filter($capabilities, function ($item) use ($activeRole,$isTrustAdmin) {
     $url = strtolower((string) ($item['url'] ?? ''));
     $title = strtolower((string) ($item['title'] ?? ''));
 
     // Strip any accounting capability items for non-TrustAdmin roles
-    if (!$isTrustAdmin && (strpos($url, 'accounting') !== false || strpos($title, 'accounting') !== false)) {
+    if (!$isTrustAdmin && (strpos($url, 'accounting') !== false \vert{}\vert{} strpos($title, 'accounting') !== false)) {
         return false;
     }
 
-    if (!$isTrustAdmin && ((isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin') || !empty($item['restricted']))) {
+    if (!$isTrustAdmin && ((isset($item['parent_title']) && $item['parent_title'] === 'TrustAdmin') \vert{}\vert{} !empty($item['restricted']))) {
         return false;
     }
 
@@ -105,7 +102,7 @@ $userCapabilities = array_filter($capabilities, function ($item) use ($activeRol
         return true;
     }
 
-    return in_array($activeRole, $item['allowed_roles'], true);
+    return in_array($activeRole,$item['allowed_roles'], true);
 });
 
 $currentPage = basename($_SERVER['PHP_SELF']);
@@ -145,6 +142,12 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                    class="nav-link accounting-btn <?= ($currentPage === 'accounting-dashboard.php') ? 'active' : '' ?>">
                     &#128202; Accounting Dashboard
                 </a>
+                <a href="<?= htmlspecialchars($trustAdminTraderUiUrl, ENT_QUOTES, 'UTF-8') ?>"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="nav-link">
+                    &#128200; Trader_Bot UI &rarr;
+                </a>
             </nav>
         </div>
     <?php elseif ($isClientAdmin): ?>
@@ -166,7 +169,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <?= $isTrustAdmin ? 'TRUST ADMIN CONSOLE' : strtoupper(str_replace('_', ' ', $activeRole)) . ' MODULES' ?>
         </div>
         <nav class="nav-links">
-            <?php foreach ($userCapabilities as $cap): ?>
+            <?php foreach ($userCapabilities as$cap): ?>
                 <?php $isActive = ($currentPage === ($cap['url'] ?? '')); ?>
                 <a href="<?= htmlspecialchars($cap['url'] ?? '#') ?>?role=<?= urlencode($activeRole) ?>"
                    class="nav-link <?= $isActive ? 'active' : '' ?>">
@@ -174,8 +177,17 @@ $currentPage = basename($_SERVER['PHP_SELF']);
                 </a>
             <?php endforeach; ?>
 
+            <?php if ($isTrustAdmin): ?>
+                <a href="<?= htmlspecialchars($trustAdminTraderUiUrl, ENT_QUOTES, 'UTF-8') ?>"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="nav-link">
+                    &#128200; Trader_Bot Console (GitHub) &rarr;
+                </a>
+            <?php endif; ?>
+
             <?php if ($isTrustAdmin && !empty($accountingAssets)): ?>
-                <?php foreach ($accountingAssets as $file): ?>
+                <?php foreach ($accountingAssets as$file): ?>
                     <?php if (($file['type'] ?? '') === 'file'): ?>
                         <a href="<?= htmlspecialchars($file['html_url'] ?? '#') ?>"
                            target="_blank"
@@ -193,7 +205,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <div class="nav-group">
             <div class="nav-group-title">AGENCY DISPATCH ENDPOINTS</div>
             <nav class="nav-links">
-                <?php foreach ($agencies as $agencyKey => $agencyData): ?>
+                <?php foreach ($agencies as $agencyKey =>$agencyData): ?>
                     <a href="<?= htmlspecialchars($agencyData['endpoint'] ?? '#') ?>"
                        target="_blank"
                        rel="noopener noreferrer"
@@ -209,7 +221,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <div class="nav-group-title">LEGAL &amp; REGULATORY</div>
         <nav class="nav-links">
             <?php if (!empty($legalAssets)): ?>
-                <?php foreach ($legalAssets as $file): ?>
+                <?php foreach ($legalAssets as$file): ?>
                     <?php if (($file['type'] ?? '') === 'file'): ?>
                         <a href="<?= htmlspecialchars($file['html_url'] ?? '#') ?>"
                            target="_blank"
@@ -227,7 +239,7 @@ $currentPage = basename($_SERVER['PHP_SELF']);
         <div class="nav-group">
             <div class="nav-group-title">TRUSTADMIN ASSETS (PDF)</div>
             <nav class="nav-links">
-                <?php foreach ($pdfAssets as $file): ?>
+                <?php foreach ($pdfAssets as$file): ?>
                     <?php if (($file['type'] ?? '') === 'file'): ?>
                         <a href="<?= htmlspecialchars($file['html_url'] ?? '#') ?>"
                            target="_blank"
@@ -248,19 +260,17 @@ class EcosystemScannerManager {
     private array $authorizedModules;
     private string $activeRole;
 
-    public function __construct(array $repositoryRegistry, array $authorizedModules, string $activeRole = 'first_responder') {
-        $this->repositoryRegistry = $repositoryRegistry;
-        $this->authorizedModules = $authorizedModules;
+    public function __construct(array $repositoryRegistry, array $authorizedModules, string$activeRole = 'first_responder') {
+        $this->repositoryRegistry =$repositoryRegistry;
+        $this->authorizedModules =$authorizedModules;
         $this->activeRole = strtolower(trim($activeRole));
     }
 
-    private function isModuleAuthorizedForRole(string $repoKey, string $moduleId): bool {
-        $isTrustAdmin = in_array($this->activeRole, ['trustadmin', 'admin'], true);
-        $isClientAdmin = !$isTrustAdmin && in_array($this->activeRole, ['municipal', 'municipals', 'municipal_contractor', 'contractor'], true);
+    private function isModuleAuthorizedForRole(string $repoKey, string $moduleId): bool {$isTrustAdmin = in_array($this->activeRole, ['trustadmin', 'admin'], true);$isClientAdmin = !$isTrustAdmin && in_array($this->activeRole, ['municipal', 'municipals', 'municipal_contractor', 'contractor'], true);
         $normalizedId = strtolower($moduleId);
 
         // Hard block: only Trust-Admin can ever see Trust-Main accounting modules
-        if (strpos($normalizedId, 'accounting') !== false && $repoKey !== 'municipal_resources') {
+        if (strpos($normalizedId, 'accounting') !== false &&$repoKey !== 'municipal_resources') {
             return $isTrustAdmin;
         }
 
@@ -268,14 +278,14 @@ class EcosystemScannerManager {
             return $isClientAdmin;
         }
 
-        return in_array($moduleId, $this->authorizedModules, true);
+        return in_array($moduleId,$this->authorizedModules, true);
     }
 
     public function renderDynamicEcosystemMenu(): void {
         echo '<nav class="centralized-sidebar-nav" aria-label="Ecosystem Navigation">';
         echo '<ul class="nav-list">';
 
-        foreach ($this->repositoryRegistry as $repoKey => $repoConfig) {
+        foreach ($this->repositoryRegistry as $repoKey =>$repoConfig) {
             $filesystemPath = rtrim($repoConfig['fs_path'], '/');
             $baseUrl = rtrim($repoConfig['base_url'], '/');
 
@@ -284,31 +294,5 @@ class EcosystemScannerManager {
             }
 
             $files = scandir($filesystemPath);
-            foreach ($files as $file) {
-                if ($file === '.' || $file === '..') {
-                    continue;
-                }
-
-                if (pathinfo($file, PATHINFO_EXTENSION) === 'php') {
-                    $moduleId = pathinfo($file, PATHINFO_FILENAME);
-
-                    if (!$this->isModuleAuthorizedForRole($repoKey, $moduleId)) {
-                        continue;
-                    }
-
-                    $absoluteUrl = $baseUrl . '/' . $file;
-                    $label = ucwords(str_replace(['_', '-'], ' ', $moduleId));
-
-                    echo '<li class="nav-item repo-' . htmlspecialchars($repoKey, ENT_QUOTES, 'UTF-8') . '">';
-                    echo '<a href="' . htmlspecialchars($absoluteUrl, ENT_QUOTES, 'UTF-8') . '" class="nav-link" target="_top">';
-                    echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
-                    echo '</a>';
-                    echo '</li>';
-                }
-            }
-        }
-
-        echo '</ul>';
-        echo '</nav>';
-    }
-}
+            foreach ($files as$file) {
+                if ($file ===
