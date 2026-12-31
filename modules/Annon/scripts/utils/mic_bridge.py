@@ -2,7 +2,8 @@
 Python module (AudioVideoEngineCPP) is importable, otherwise reports unavailable
 so callers can fall back to PyAudio.
 
-Build the module: cmake -S AudioVideoEngine-CPP -B build -DBUILD_PYTHON_BINDINGS=ON
+Build the module from the Trust-Main root:
+cmake -S . -B build -DBUILD_PYTHON_BINDINGS=ON
 and put the resulting .so on PYTHONPATH or set AUDIO_ENGINE_PATH to its directory.
 """
 
