@@ -16,7 +16,7 @@ def _load_module(module_name: str, file_path: Path):
     return mod
 
 
-RESEARCH_DIR = Path(__file__).resolve().parent
+RESEARCH_DIR = Path(__file__).resolve().parent.parent
 
 
 def _load_copyright_guard():
@@ -231,10 +231,10 @@ def test_librarian_uses_bottom_to_top_persists_settings_and_saves_research():
         direct_translate_fn=fake_direct_translate,
     )
 
-    assert seen_contexts[0]["strategy"] == "bottom_to_top"
     assert ("trust-settings", "librarian_settings.json") in drive.files
 
     result = bot.research("charter rights", target_language="en", save_to_drive=True)
+    assert seen_contexts[0]["strategy"] == "bottom_to_top"
     assert result["selected_title"] == "Early Charter Witness (1215)"
     assert result["predates_copyright_law"] is True
     assert result["resolved_text"] == "[la->en] Lex terrae."
