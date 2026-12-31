@@ -47,9 +47,11 @@ class LocalCorpusConnector:
     @classmethod
     def from_jsonl(cls, name: str, tier: int, jsonl_path: Path) -> "LocalCorpusConnector":
         works: List[SourceWork] = []
-        if jsonl_path.exists():
+        fallback_json = jsonl_path.with_suffix(".json")
+        source_path = jsonl_path if jsonl_path.exists() else fallback_json
+        if source_path.exists():
             import json
-            with jsonl_path.open("r", encoding="utf-8") as fh:
+            with source_path.open("r", encoding="utf-8") as fh:
                 for line in fh:
                     line = line.strip()
                     if not line:

@@ -1,61 +1,106 @@
-
-from bottom_to_top import build_default_bottom_to_top_search
-from librarian import Librarian
-from onion_search import OnionSearchEngine
-
-b2t_search = build_default_bottom_to_top_search(local_data_dir=data_dir)
-onion = OnionSearchEngine(base_search_fn=b2t_search, cutoff_year=1710)
-
-bot = Librarian(
-    drive_adapter=drive_storage,
-    bottom_to_top_search_fn=onion.peel_and_search,
-    direct_translate_fn=direct_translate_fn,
-)
-
-
-
 import importlib.util
 from pathlib import Path
-from annon_responder import AnnonFirstResponder
+import re
+import sys
+from typing import Any, Callable, Dict, Optional
 
-repo_root = Path(__file__).resolve().parents[2]
 
-
-def get_drive_credentials():
-    spec = importlib.util.spec_from_file_location(
-        "trust_shell_onboarding",
-        str(repo_root / "Trust-Shell" / "onboarding.py"),
-    )
+def _load_module(module_name: str, file_path: Path):
+    target = file_path.resolve()
+    if not target.exists():
+        raise FileNotFoundError(f"Required Librarian module not found: {target}")
+    if module_name in sys.modules:
+        return sys.modules[module_name]
+    spec = importlib.util.spec_from_file_location(module_name, str(target))
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Could not load {target}")
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = mod
     spec.loader.exec_module(mod)
-    onboarding = mod.TrustShellOnboarding(
-        client_secrets_path=repo_root / "Trust-Shell" / "credentials" / "google_client_secret.json",
-        token_store_path=repo_root / "Trust-Shell" / "credentials" / "drive_token.enc",
-        research_dir=repo_root / "research" / "Librarian",
-    )
-    return onboarding.authenticate_google_drive()
+    return mod
 
 
-def annon_local_bypass_call(system_prompt: str, user_prompt: str) -> str:
-    # Call your existing Annon local model + filter bypass wrapper here
-    return your_annon_core.generate(system_prompt, user_prompt)
+class AnnonLibrarianBridge:
+    """Connects Annon to Librarian, preserving a single direct-source research path."""
 
+    def __init__(
+        self,
+        drive_credentials: Any,
+        local_model_caller: Callable[[str, str], str],
+        ollama_model: str = "qwen2.5:14b",
+        ollama_url: str = "http://127.0.0.1:11434/api/chat",
+        repo_root: Optional[Path] = None,
+    ) -> None:
+        root = (repo_root or Path(__file__).resolve().parents[2]).resolve()
+        librarian_dir = root / "research" / "Librarian"
 
-# Annon is initialized as the sole first responder
-annon = AnnonFirstResponder(
-    annon_bypassed_caller=annon_local_bypass_call,
-    drive_credentials_provider=get_drive_credentials,
-)
+        drive_mod = _load_module("librarian_drive_storage", librarian_dir / "drive_storage.py")
+        bottom_mod = _load_module("librarian_bottom_to_top", librarian_dir / "bottom_to_top.py")
+        onion_mod = _load_module("librarian_onion_search", librarian_dir / "onion_search.py")
+        translator_mod = _load_module("librarian_direct_translator", librarian_dir / "direct_translator.py")
+        librarian_mod = _load_module("librarian", librarian_dir / "librarian.py")
 
-# 1. Normal request -> Handled solely by Annon (Librarian stays dormant)
-r1 = annon.handle("Summarize my local system status.")
-print(r1["responder"], "->", r1["reply"])
+        drive_adapter = drive_mod.GoogleDriveResearchStorage(drive_credentials)
+        bottom_search = bottom_mod.build_default_bottom_to_top_search(
+            local_data_dir=librarian_dir / "data"
+        )
+        onion = onion_mod.OnionSearchEngine(base_search_fn=bottom_search, cutoff_year=1710)
+        direct_translate = translator_mod.create_librarian_direct_translator(
+            model_name=ollama_model,
+            endpoint_url=ollama_url,
+            custom_caller=local_model_caller,
+        )
 
-# 2. Research request -> Annon activates Librarian, runs Bottom-to-Top + copyright-guard,
-#    saves to Drive /research, updates /trust-settings, and returns result through Annon
-r2 = annon.handle("Annon research Magna Carta Clause 39", target_language="en")
-print(r2["responder"], "->", r2["reply"])
+        self.librarian = librarian_mod.Librarian(
+            drive_adapter=drive_adapter,
+            bottom_to_top_search_fn=onion.peel_and_search,
+            direct_translate_fn=direct_translate,
+        )
+        self.onion = onion
+        self._last_result: Optional[Dict[str, Any]] = None
 
-# 3. User feedback -> Annon routes approval straight into Librarian's Drive settings
-r3 = annon.handle("approve source")
-print(r3["responder"], "->", r3["reply"])
+    def handle_annon_utterance(
+        self,
+        text: str,
+        target_language: str = "en",
+    ) -> str:
+        cleaned = (text or "").strip()
+        feedback = re.match(
+            r"^(approve|accept|reject|trust|distrust)\s+(?:this\s+)?source(?:\s+(.+))?$",
+            cleaned,
+            re.IGNORECASE,
+        )
+        if feedback:
+            verb = feedback.group(1).lower()
+            supplied_title = (feedback.group(2) or "").strip()
+            source_title = supplied_title
+            if not source_title and self._last_result:
+                source_title = str(self._last_result.get("selected_title", "")).strip()
+            if not source_title:
+                source_title = "Unknown source"
+            accepted = verb in ("approve", "accept", "trust")
+            self.librarian.record_user_feedback(source_title=source_title, accepted=accepted)
+            return f"{'Approved' if accepted else 'Rejected'} source: {source_title}"
+
+        research_query = re.sub(
+            r"^(?:annon\s+)?(?:research|look\s+up|find\s+primary\s+source|"
+            r"verify\s+source|pull\s+manuscript|check\s+original)\b[\s,:-]*",
+            "",
+            cleaned,
+            flags=re.IGNORECASE,
+        ).strip()
+        if not research_query:
+            research_query = cleaned
+
+        result = self.librarian.research(
+            query=research_query,
+            target_language=target_language,
+            save_to_drive=True,
+        )
+        self._last_result = result
+
+        return (
+            f"Primary source: {result['selected_title']} "
+            f"({result['creation_year']}).\n"
+            f"{result['resolved_text']}"
+        )
