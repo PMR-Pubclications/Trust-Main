@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "files": {
+    "bot_context.json": "22ea55990dae0aead036890b11ae126ab224107d92a91fafc65376798075bf77",
+    "policy.json": "83488760f147f76d0b1c9605b5b76c8be97412521cd15545471d88216c99e7ba",
+    "baseline.json": "323d8cb9847253e06da37ed82e2c8798e204dc4e8541b30bb8f71a4e290d14a1",
+    "engineer_defense.py": "1d68859da21e4bf00c6afa0f9b916c6bb9a758039d3900f34506070776512896",
+    "repository_audit.py": "d46b669b16ae65ddcd0dfe82bd9b7fb5d1939a55ebe3f954a3c07bc317addf9e",
+    "engineering_bot.py": "3fd4633acdcac17141a182e431462930cdf4b4ae549a8d348b7d5176c30d59eb"
+  }
+}

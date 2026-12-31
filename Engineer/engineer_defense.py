@@ -24,8 +24,8 @@ class DefensePolicy:
     command_timeout_sec: float = 15.0
     fail_closed: bool = True
     secret_patterns: tuple[re.Pattern[str], ...] = (
-        re.compile(r"(?i)(token|secret|password|api[_-]?key)\s*[:=]\s*['\"]?[\w\-./+]{8,}"),
-        re.compile(r"\b(ghp_|github_pat_)[A-Za-z0-9_]{10,}\b"),
+        re.compile(r"(?i)(token|secret|password|api[_-]?key|bearer)\s*[:=]\s*['\"]?[\w\-./+]{8,}"),
+        re.compile(r"\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}\b"),
     )
 
 
@@ -96,9 +96,13 @@ class EngineerDefenseGuard:
         candidate_str = self.normalize_and_decode(str(target)).split(" | decoded:", 1)[0]
         candidate = Path(candidate_str)
 
-        if candidate.is_symlink():
-            self.audit.record("path_boundary", "deny", f"symlink rejected: {self.scrub_text(str(target))}")
-            raise PermissionError("Symlink targets are blocked by policy")
+        absolute_candidate = candidate if candidate.is_absolute() else Path.cwd() / candidate
+        current = Path(absolute_candidate.anchor)
+        for part in absolute_candidate.parts[1:]:
+            current /= part
+            if current.is_symlink():
+                self.audit.record("path_boundary", "deny", f"symlink rejected: {self.scrub_text(str(target))}")
+                raise PermissionError("Symlink targets are blocked by policy")
 
         resolved = candidate.resolve(strict=False)
         for root in self.policy.allowed_roots:
@@ -116,7 +120,17 @@ class EngineerDefenseGuard:
         normalized = self.normalize_and_decode(url_or_host)
         parsed = urllib.parse.urlparse(normalized if "://" in normalized else f"https://{normalized}")
         host = (parsed.hostname or "").lower()
-        if host not in {h.lower() for h in self.policy.allowed_hosts}:
+        try:
+            port = parsed.port
+        except ValueError:
+            port = -1
+        if (
+            parsed.scheme != "https"
+            or parsed.username is not None
+            or parsed.password is not None
+            or port not in (None, 443)
+            or host not in {h.lower() for h in self.policy.allowed_hosts}
+        ):
             self.audit.record("egress_boundary", "deny", f"blocked host: {self.scrub_text(host)}")
             raise PermissionError(f"Host not in allowlist: {host}")
         self.audit.record("egress_boundary", "allow", host)

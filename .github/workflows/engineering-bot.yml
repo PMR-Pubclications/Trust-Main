@@ -1,18 +1,26 @@
-name: Trust-Main Engineering Bot
+name: Trust-Main Engineer
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       question:
-        description: "Engineering question or check for the assistant"
+        description: "Optional question to include in the Engineer status brief"
         required: false
-        default: "Check current workflow status and highlight any integration conflicts."
+        default: "Review current repository security status."
+
+permissions:
+  contents: read
 
 jobs:
-  run-engineering-bot:
+  engineer:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout Trust-Main
         uses: actions/checkout@v4
@@ -20,14 +28,26 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
-      - name: Run Workflow Continuity Status
-        run: python3 engineering_bot.py status
+      - name: Verify Engineer integrity
+        env:
+          ENGINEER_INTEGRITY_SHA256: "939cefb707bcc15948d8b03b851ace62caead48356f008d1d166d3ee6e9b4e95"
+        run: python3 Engineer/engineering_bot.py status
 
-      - name: Run Code & Architecture Conflict Audit
-        run: python3 engineering_bot.py audit
+      - name: Test Engineer security boundaries
+        run: python3 -m unittest discover -s Engineer/tests -v
 
-      - name: Generate Context-Grounded Assistant Brief
+      - name: Generate context brief
         if: github.event_name == 'workflow_dispatch'
-        run: python3 engineering_bot.py ask "${{ github.event.inputs.question }}"
+        env:
+          ENGINEER_INTEGRITY_SHA256: "939cefb707bcc15948d8b03b851ace62caead48356f008d1d166d3ee6e9b4e95"
+          ENGINEER_QUESTION: ${{ github.event.inputs.question }}
+        run: python3 Engineer/engineering_bot.py ask
+
+      - name: Scan allowlisted repositories and open findings
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          ENGINEER_GITHUB_TOKEN: ${{ secrets.ENGINEER_GITHUB_TOKEN }}
+          ENGINEER_INTEGRITY_SHA256: "939cefb707bcc15948d8b03b851ace62caead48356f008d1d166d3ee6e9b4e95"
+        run: python3 Engineer/engineering_bot.py scan
