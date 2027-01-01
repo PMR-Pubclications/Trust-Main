@@ -27,3 +27,8 @@ ALTER TABLE payment_handshakes ADD COLUMN quoted_sats INTEGER;
 ALTER TABLE payment_handshakes ADD COLUMN credential_epoch INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE payment_handshakes ADD COLUMN next_due_at_unix INTEGER;
 ALTER TABLE payment_handshakes ADD COLUMN state TEXT NOT NULL DEFAULT 'DORMANT'; -- DORMANT | ARMED | SETTLED | GRACE_OVERDUE
+
+CREATE TABLE IF NOT EXISTS descriptor_cursors (
+  desc_hash  TEXT PRIMARY KEY,
+  next_index INTEGER NOT NULL DEFAULT 0
+);
