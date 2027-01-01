@@ -9,15 +9,16 @@ CREATE TABLE IF NOT EXISTS agencies (
   active            INTEGER NOT NULL DEFAULT 1
 );
 
+-- No biometric hashes/templates stored here; biometrics remain local to TrustShell.
 CREATE TABLE IF NOT EXISTS agents (
   agent_id          TEXT PRIMARY KEY,
   agency_id         TEXT NOT NULL REFERENCES agencies(agency_id),
-  unit_id           TEXT NOT NULL, -- TrustShell instance ID
-  nfc_ref_hash      TEXT NOT NULL,
-  fingerprint_hash  TEXT NOT NULL,
-  face_hash         TEXT NOT NULL,
-  voice_hash        TEXT NOT NULL,
-  active            INTEGER NOT NULL DEFAULT 1
+  unit_id           TEXT NOT NULL,
+  onboarding_epoch  INTEGER NOT NULL DEFAULT 1,
+  enrolled_at_unix  INTEGER NOT NULL,
+  status            TEXT NOT NULL DEFAULT 'ACTIVE', -- ACTIVE | TERMINATED | REINSTALL_REQUIRED
+  revoked_at_unix   INTEGER,
+  revoke_reason     TEXT
 );
 
 CREATE TABLE IF NOT EXISTS license_payments (
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS shift_clock_events (
   event_id          TEXT PRIMARY KEY,
   agent_id          TEXT NOT NULL REFERENCES agents(agent_id),
   unit_id           TEXT NOT NULL,
+  onboarding_epoch  INTEGER NOT NULL,
   handshake_digest  TEXT NOT NULL,
   auth_status       TEXT NOT NULL, -- GRANTED | DENIED | MINING_FALLBACK
   clock_running     INTEGER NOT NULL DEFAULT 0,
