@@ -1,15 +1,6 @@
 import sqlite3
 import time
 import uuid
-from dataclasses import dataclass
-
-
-@dataclass
-class BiometricProof:
-    nfc_ref_hash: str
-    fingerprint_hash: str
-    face_hash: str
-    voice_hash: str
 
 
 def evaluate_vest_cam(cam_state: str) -> tuple[bool, bool, str]:
@@ -18,7 +9,6 @@ def evaluate_vest_cam(cam_state: str) -> tuple[bool, bool, str]:
     if state == "ACTIVE":
         return True, False, "NONE"
     if state == "LOW_LIGHT_MALFUNCTION":
-        # Equipment/lighting malfunction: clock stops, no HR flag, null discipline.
         return False, False, "NULL"
     if state == "CAMERA_FAILURE":
         return False, True, "TIER_1_TECH_REVIEW"
@@ -27,14 +17,40 @@ def evaluate_vest_cam(cam_state: str) -> tuple[bool, bool, str]:
     return False, True, "TIER_3_DISCIPLINARY"
 
 
+def terminate_agent_require_reinstall(
+    db_path: str,
+    agent_id: str,
+    reason: str = "agent_terminated",
+    now_unix: int | None = None,
+) -> None:
+    now = int(time.time()) if now_unix is None else now_unix
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            """
+            UPDATE agents
+            SET status = 'REINSTALL_REQUIRED',
+                revoked_at_unix = ?,
+                revoke_reason = ?
+            WHERE agent_id = ?
+            """,
+            (now, reason, agent_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def gatekeeper_checkin(
     db_path: str,
     hr_log_path: str,
     agency_id: str,
     agent_id: str,
     unit_id: str,
+    onboarding_epoch: int,
+    trustshell_biometric_verified: bool,
     handshake_digest: str,
-    proof: BiometricProof,
     cam_state: str,
     now_unix: int | None = None,
 ) -> dict:
@@ -47,21 +63,21 @@ def gatekeeper_checkin(
 
         agent = conn.execute(
             """
-            SELECT agency_id, unit_id, nfc_ref_hash, fingerprint_hash, face_hash, voice_hash, active
+            SELECT agency_id, unit_id, onboarding_epoch, status
             FROM agents WHERE agent_id = ?
             """,
             (agent_id,),
         ).fetchone()
 
+        # Biometric matching happens locally on TrustShell; TrustMain enforces
+        # single-onboarding epoch & non-revoked unit binding.
         auth_ok = (
-            agent is not None
-            and agent[6] == 1
+            trustshell_biometric_verified
+            and agent is not None
             and agent[0] == agency_id
             and agent[1] == unit_id
-            and agent[2] == proof.nfc_ref_hash
-            and agent[3] == proof.fingerprint_hash
-            and agent[4] == proof.face_hash
-            and agent[5] == proof.voice_hash
+            and agent[2] == onboarding_epoch
+            and agent[3] == "ACTIVE"
         )
 
         payment = conn.execute(
@@ -85,7 +101,6 @@ def gatekeeper_checkin(
             auth_status = "GRANTED"
             effective_clock = clock_running
         else:
-            # Default to background BTC mining on TrustShell when auth or 24-month payment check fails.
             auth_status = "MINING_FALLBACK"
             effective_clock = False
 
@@ -93,14 +108,16 @@ def gatekeeper_checkin(
         conn.execute(
             """
             INSERT INTO shift_clock_events (
-                event_id, agent_id, unit_id, handshake_digest, auth_status,
-                clock_running, cam_state, disciplinary_lvl, hr_notified, recorded_at_unix
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                event_id, agent_id, unit_id, onboarding_epoch, handshake_digest,
+                auth_status, clock_running, cam_state, disciplinary_lvl,
+                hr_notified, recorded_at_unix
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 event_id,
                 agent_id,
                 unit_id,
+                onboarding_epoch,
                 handshake_digest,
                 auth_status,
                 1 if effective_clock else 0,
@@ -118,8 +135,9 @@ def gatekeeper_checkin(
         with open(hr_log_path, "a", encoding="utf-8") as fh:
             fh.write(
                 f'{{"event_id":"{event_id}","agent_id":"{agent_id}","unit_id":"{unit_id}",'
-                f'"reason":"malformed_signoff","cam_state":"{cam_state.upper()}",'
-                f'"disciplinary_level":"{disciplinary_lvl}","ts":{now}}}\n'
+                f'"onboarding_epoch":{onboarding_epoch},"reason":"malformed_signoff",'
+                f'"cam_state":"{cam_state.upper()}","disciplinary_level":"{disciplinary_lvl}",'
+                f'"ts":{now}}}\n'
             )
 
     return {
