@@ -1,0 +1,29 @@
+policy:
+  cadence_months: 24
+  target_usd_cents: 5000
+  payment_grace_days: 30
+  fallback_mode: "BACKGROUND_BTC_MINING"
+
+auth_factors_required:
+  - nfc_card # RFID or CAC
+  - fingerprint
+  - face
+  - voice
+
+vest_cam_rules:
+  LOW_LIGHT_MALFUNCTION:
+    clock_active: false
+    hr_flag: false
+    disciplinary_level: "NULL"
+  CAMERA_FAILURE:
+    clock_active: false
+    hr_flag: true
+    disciplinary_level: "TIER_1_TECH_REVIEW"
+  INTENTIONAL_OFF:
+    clock_active: false
+    hr_flag: true
+    disciplinary_level: "TIER_3_DISCIPLINARY"
+  DEVICE_OFF:
+    clock_active: false
+    hr_flag: true
+    disciplinary_level: "TIER_2_COMPLIANCE_REVIEW"
