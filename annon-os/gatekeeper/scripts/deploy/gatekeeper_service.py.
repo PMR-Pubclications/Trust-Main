@@ -1,0 +1,267 @@
+import base64
+import hashlib
+import json
+import sqlite3
+import time
+import uuid
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+
+def evaluate_vest_cam(cam_state: str) -> tuple[bool, bool, str]:
+    """Returns (clock_running, hr_flag, disciplinary_level)."""
+    state = cam_state.upper()
+    if state == "ACTIVE":
+        return True, False, "NONE"
+    if state == "LOW_LIGHT_MALFUNCTION":
+        return False, False, "NULL"
+    if state == "CAMERA_FAILURE":
+        return False, True, "TIER_1_TECH_REVIEW"
+    if state == "DEVICE_OFF":
+        return False, True, "TIER_2_COMPLIANCE_REVIEW"
+    return False, True, "TIER_3_DISCIPLINARY"
+
+
+def verify_trustshell_attestation(
+    attestation: dict,
+    unit_pubkey_raw: bytes,
+    expected_unit_id: str,
+    expected_agency_id: str,
+    expected_agent_id: str,
+    expected_epoch: int,
+    expected_purpose: str,
+    now_unix: int,
+    skew_seconds: int = 30,
+) -> tuple[bool, str]:
+    payload = attestation.get("payload")
+    if not isinstance(payload, dict):
+        return False, "missing_payload"
+
+    canonical = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+
+    if attestation.get("payload_sha256") != digest:
+        return False, "digest_mismatch"
+    if payload.get("purpose") != expected_purpose:
+        return False, "purpose_mismatch"
+    if payload.get("unit_id") != expected_unit_id:
+        return False, "unit_mismatch"
+    if payload.get("agency_id") != expected_agency_id:
+        return False, "agency_mismatch"
+    if payload.get("agent_id") != expected_agent_id:
+        return False, "agent_mismatch"
+    if payload.get("onboarding_epoch") != expected_epoch:
+        return False, "epoch_mismatch"
+    if not payload.get("local_auth_ok"):
+        return False, "local_auth_false"
+    if payload.get("issued_at_unix", 0) > now_unix + skew_seconds:
+        return False, "issued_in_future"
+    if now_unix > payload.get("expires_at_unix", 0) + skew_seconds:
+        return False, "attestation_expired"
+
+    try:
+        sig = base64.b64decode(attestation["unit_sig_b64"], validate=True)
+        Ed25519PublicKey.from_public_bytes(unit_pubkey_raw).verify(sig, canonical)
+    except (KeyError, ValueError, InvalidSignature):
+        return False, "invalid_signature"
+
+    return True, digest
+
+
+def terminate_agent_require_reinstall(
+    db_path: str,
+    agent_id: str,
+    reason: str = "agent_terminated",
+    now_unix: int | None = None,
+) -> None:
+    now = int(time.time()) if now_unix is None else now_unix
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(
+            """
+            UPDATE agents
+            SET status = 'REINSTALL_REQUIRED',
+                revoked_at_unix = ?,
+                revoke_reason = ?
+            WHERE agent_id = ?
+            """,
+            (now, reason, agent_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def complete_reinstall_enrollment(
+    db_path: str,
+    agent_id: str,
+    agency_id: str,
+    new_unit_id: str,
+    new_unit_pubkey_raw: bytes,
+    wipe_attestation: dict,
+    now_unix: int | None = None,
+) -> int:
+    """Advances onboarding_epoch after a verified TrustShell wipe & reinstall."""
+    now = int(time.time()) if now_unix is None else now_unix
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT unit_id, onboarding_epoch FROM agents WHERE agent_id = ? AND agency_id = ?",
+            (agent_id, agency_id),
+        ).fetchone()
+        if row is None:
+            raise ValueError(f"Agent {agent_id} not found for agency {agency_id}")
+
+        old_unit_id, current_epoch = row[0], int(row[1])
+        ok, _ = verify_trustshell_attestation(
+            attestation=wipe_attestation,
+            unit_pubkey_raw=new_unit_pubkey_raw,
+            expected_unit_id=old_unit_id,
+            expected_agency_id=agency_id,
+            expected_agent_id=agent_id,
+            expected_epoch=current_epoch,
+            expected_purpose="wipe_complete",
+            now_unix=now,
+        )
+        if not ok:
+            raise PermissionError("Invalid or missing TrustShell wipe attestation")
+
+        next_epoch = current_epoch + 1
+        conn.execute(
+            """
+            UPDATE agents
+            SET unit_id = ?,
+                onboarding_epoch = ?,
+                enrolled_at_unix = ?,
+                status = 'ACTIVE',
+                revoked_at_unix = NULL,
+                revoke_reason = NULL
+            WHERE agent_id = ? AND agency_id = ?
+            """,
+            (new_unit_id, next_epoch, now, agent_id, agency_id),
+        )
+        conn.commit()
+        return next_epoch
+    finally:
+        conn.close()
+
+
+def gatekeeper_checkin(
+    db_path: str,
+    hr_log_path: str,
+    agency_id: str,
+    agent_id: str,
+    unit_id: str,
+    onboarding_epoch: int,
+    unit_pubkey_raw: bytes,
+    attestation: dict,
+    cam_state: str,
+    now_unix: int | None = None,
+) -> dict:
+    now = int(time.time()) if now_unix is None else now_unix
+    clock_running, hr_flag, disciplinary_lvl = evaluate_vest_cam(cam_state)
+
+    attest_ok, handshake_digest = verify_trustshell_attestation(
+        attestation=attestation,
+        unit_pubkey_raw=unit_pubkey_raw,
+        expected_unit_id=unit_id,
+        expected_agency_id=agency_id,
+        expected_agent_id=agent_id,
+        expected_epoch=onboarding_epoch,
+        expected_purpose="checkin",
+        now_unix=now,
+    )
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        agent = conn.execute(
+            """
+            SELECT agency_id, unit_id, onboarding_epoch, status
+            FROM agents WHERE agent_id = ?
+            """,
+            (agent_id,),
+        ).fetchone()
+
+        auth_ok = (
+            attest_ok
+            and agent is not None
+            and agent[0] == agency_id
+            and agent[1] == unit_id
+            and agent[2] == onboarding_epoch
+            and agent[3] == "ACTIVE"
+        )
+
+        payment = conn.execute(
+            """
+            SELECT opted_in, expires_at_unix, status
+            FROM license_payments
+            WHERE agency_id = ? AND unit_id = ?
+            ORDER BY expires_at_unix DESC LIMIT 1
+            """,
+            (agency_id, unit_id),
+        ).fetchone()
+
+        payment_ok = (
+            payment is not None
+            and payment[0] == 1
+            and payment[2] == "VALID"
+            and (payment[1] is not None and payment[1] >= now)
+        )
+
+        if auth_ok and payment_ok:
+            auth_status = "GRANTED"
+            effective_clock = clock_running
+        else:
+            auth_status = "MINING_FALLBACK"
+            effective_clock = False
+
+        event_id = str(uuid.uuid4())
+        conn.execute(
+            """
+            INSERT INTO shift_clock_events (
+                event_id, agent_id, unit_id, onboarding_epoch, handshake_digest,
+                auth_status, clock_running, cam_state, disciplinary_lvl,
+                hr_notified, recorded_at_unix
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                event_id,
+                agent_id,
+                unit_id,
+                onboarding_epoch,
+                handshake_digest,
+                auth_status,
+                1 if effective_clock else 0,
+                cam_state.upper(),
+                disciplinary_lvl,
+                1 if hr_flag else 0,
+                now,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    if hr_flag:
+        with open(hr_log_path, "a", encoding="utf-8") as fh:
+            fh.write(
+                f'{{"event_id":"{event_id}","agent_id":"{agent_id}","unit_id":"{unit_id}",'
+                f'"onboarding_epoch":{onboarding_epoch},"reason":"malformed_signoff",'
+                f'"cam_state":"{cam_state.upper()}","disciplinary_level":"{disciplinary_lvl}",'
+                f'"ts":{now}}}\n'
+            )
+
+    return {
+        "event_id": event_id,
+        "auth_status": auth_status,
+        "clock_running": effective_clock,
+        "cam_state": cam_state.upper(),
+        "disciplinary_level": disciplinary_lvl,
+        "hr_notified": hr_flag,
+    }
